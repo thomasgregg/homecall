@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        homeassistant: [minimum, "2026.11.2"]
+        homeassistant: [minimum, "2026.11.3"]
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-python@v7.1.0
