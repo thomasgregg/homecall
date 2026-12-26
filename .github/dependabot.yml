@@ -8,3 +8,14 @@ updates:
     directory: /
     schedule:
       interval: monthly
+  - package-ecosystem: npm
+    directories:
+      - "/"
+      - "/card"
+    schedule:
+      interval: monthly
+    groups:
+      playwright:
+        patterns:
+          - "@playwright/test"
+        group-by: dependency-name
