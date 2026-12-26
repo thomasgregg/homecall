@@ -1,21 +1,31 @@
 version: 2
+
+multi-ecosystem-groups:
+  maintenance:
+    schedule:
+      interval: monthly
+
 updates:
   - package-ecosystem: github-actions
-    directory: /
-    schedule:
-      interval: monthly
+    directory: "/"
+    patterns: ["*"]
+    multi-ecosystem-group: maintenance
+
   - package-ecosystem: pip
-    directory: /
-    schedule:
-      interval: monthly
+    directory: "/"
+    patterns: ["*"]
+    multi-ecosystem-group: maintenance
+    # Keep the minimum test version pinned. Allow security updates through.
+    ignore:
+      - dependency-name: homeassistant
+        update-types:
+          - "version-update:semver-major"
+          - "version-update:semver-minor"
+          - "version-update:semver-patch"
+
   - package-ecosystem: npm
     directories:
       - "/"
       - "/card"
-    schedule:
-      interval: monthly
-    groups:
-      playwright:
-        patterns:
-          - "@playwright/test"
-        group-by: dependency-name
+    patterns: ["*"]
+    multi-ecosystem-group: maintenance
