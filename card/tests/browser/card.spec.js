@@ -29,7 +29,7 @@ async function fixture(
         c._load = function () {
           this._phase = "ready";
           this._selection = [recipient];
-          this._view.querySelector("summary span").textContent =
+          this._view.querySelector(".targets span").textContent =
             this._t("1 Lautsprecher");
           this._button("Mikrofon starten");
         };
@@ -305,7 +305,7 @@ for (const language of ["en", "de"]) {
                 bottom: card.bottom - caption.bottom,
                 captionGap: caption.top - halo.bottom,
                 captionVisible: !q(".action-label").hidden,
-                captionLines: caption.height / 16,
+                captionLines: Math.round(caption.height / (14 * 1.2)),
                 footerBottom: card.bottom - footer.bottom,
                 footerLeft: footer.left - card.left,
                 footerHeight: footer.height,
@@ -320,7 +320,7 @@ for (const language of ["en", "de"]) {
             expect(result.footerBottom).toBe(9);
             expect(result.footerLeft).toBe(21);
             expect(result.footerHeight).toBe(44);
-            if (phase === "recording") expect(result.discardHeight).toBe(44);
+            if (phase === "recording") expect(result.discardHeight).toBe(40);
             if (!picker && height === 312 && result.captionLines === 1)
               expect(Math.abs(result.top - result.bottom)).toBeLessThanOrEqual(
                 3,
@@ -443,10 +443,10 @@ for (const width of [177.5, 246]) {
           radius: getComputedStyle(base).borderRadius,
         };
       };
-      const picker = measure("summary");
+      const picker = measure(".picker-icon");
       c._phase = "recorded";
       c._syncPhase();
-      const discard = measure(".discard");
+      const discard = measure(".discard-icon");
       c._phase = "error";
       c._syncPhase();
       const status = measure(".status-more");
@@ -1049,7 +1049,7 @@ for (const [width, height] of [
               c._lang = lang;
               c._view.querySelector(".discard-label").textContent =
                 c._t("Verwerfen");
-              c._view.querySelector("summary span").textContent =
+              c._view.querySelector(".targets span").textContent =
                 c._t("1 Lautsprecher");
               c._phase = phase;
               c._loadingIndicator = phase === "loading";
@@ -1075,7 +1075,7 @@ for (const [width, height] of [
                 ".main",
                 ".discard",
                 ".time",
-                "summary",
+                ".targets",
                 ".action-label",
                 ".status-more",
               ]
@@ -1084,10 +1084,10 @@ for (const [width, height] of [
                   box: root.querySelector(selector).getBoundingClientRect(),
                 }))
                 .filter(({ box }) => box.width && box.height);
-              // The short picker keeps a 32px touch target. Its painted 22px
+              // The short picker keeps a 32px touch target. Its painted 24px
               // speaker icon sits above the non-interactive countdown.
               const painted = visible.map((control) => {
-                if (control.selector !== "summary" || !c._layout.short)
+                if (control.selector !== ".targets" || !c._layout.short)
                   return control;
                 return {
                   ...control,
@@ -1582,7 +1582,7 @@ for (const width of [160, 177.5, 246, 376]) {
         const q = (s) => c.shadowRoot.querySelector(s).getBoundingClientRect();
         const card = q("ha-card"),
           main = q(".main"),
-          picker = q("summary"),
+          picker = q(".targets"),
           trash = q(".discard"),
           time = q(".time"),
           wave = q(".wave");
@@ -1616,7 +1616,7 @@ for (const width of [160, 177.5, 246, 376]) {
       if (!g.time) expect(g.picker).toBeCloseTo(g.center, 1);
       if (g.trash !== null) expect(g.trash).toBeCloseTo(g.center, 1);
       if (g.time) {
-        expect((g.pickerTop + g.time.bottom) / 2).toBeCloseTo(g.center - 3, 1);
+        expect((g.pickerTop + g.time.bottom) / 2).toBeCloseTo(g.center - 2, 1);
         expect(g.time.top).toBeGreaterThanOrEqual(g.pickerBottom);
         expect(g.time.bottom).toBeLessThanOrEqual(g.bottom);
         expect(g.time.cx).toBeCloseTo(g.pickerCenterX, 1);
@@ -1630,7 +1630,7 @@ for (const width of [160, 177.5, 246, 376]) {
       c._syncPhase();
       c._view.querySelector(".list").textContent = "Kitchen";
     });
-    await page.locator("homecall-card summary").click();
+    await page.locator("homecall-card .targets > :visible").click();
     await expect(page.locator("homecall-card .list")).toBeVisible();
     const list = await page.locator("homecall-card .list").boundingBox();
     expect(list.width).toBeGreaterThanOrEqual(240);
@@ -1665,7 +1665,7 @@ for (const width of [160, 177.5, 246, 376]) {
             const card = c._view.getBoundingClientRect();
             const timer = time.getBoundingClientRect();
             const speaker = c._view
-              .querySelector("summary")
+              .querySelector(".targets")
               .getBoundingClientRect();
             const speakerIcon = c._view
               .querySelector(".speaker-icon")
@@ -1703,7 +1703,7 @@ for (const width of [160, 177.5, 246, 376]) {
         expect(geometry.digitX).toBeCloseTo(geometry.timerX, 1);
         if (selector) {
           expect(geometry.digitX).toBeCloseTo(geometry.speakerX, 1);
-          expect(geometry.groupY).toBeCloseTo(geometry.cardY - 3, 1);
+          expect(geometry.groupY).toBeCloseTo(geometry.cardY - 2, 1);
           expect(
             Math.abs(geometry.visibleGroupY - geometry.cardY),
           ).toBeLessThanOrEqual(0.5);
@@ -1713,7 +1713,7 @@ for (const width of [160, 177.5, 246, 376]) {
             Math.abs(geometry.topInset - geometry.bottomInset),
           ).toBeLessThanOrEqual(1);
           expect(geometry.hitAreaTopInset).toBeGreaterThanOrEqual(2);
-          expect(geometry.bottomInset).toBeGreaterThanOrEqual(8);
+          expect(geometry.bottomInset).toBeGreaterThanOrEqual(6);
         } else expect(geometry.timerY).toBeCloseTo(geometry.cardY, 1);
         expect(geometry.micY).toBeCloseTo(geometry.cardY, 1);
         expect(geometry.discardY).toBeCloseTo(geometry.cardY, 1);
@@ -1742,7 +1742,7 @@ for (const width of [160, 177.5, 246, 376]) {
           const center = await page.locator("homecall-card").evaluate((c) => {
             const box = (selector) =>
               c.shadowRoot.querySelector(selector).getBoundingClientRect();
-            const speaker = box("summary"),
+            const speaker = box(".targets"),
               mic = box(".main");
             return {
               speakerY: speaker.y + speaker.height / 2,
@@ -1955,8 +1955,8 @@ for (const width of [354, 376, 470]) {
         expect(result.text).not.toContain("...");
         expect(result.text).not.toContain("…");
         if (["loading", "starting", "stopping"].includes(phase))
-          expect(result.height).toBe(16);
-        expect(result.height).toBeLessThanOrEqual(32);
+          expect(Math.abs(result.height - 14 * 1.2)).toBeLessThan(1);
+        expect(result.height).toBeLessThanOrEqual(34);
         expect(result.clipped).toBe(false);
         expect(result.fontSize).toBe("14px");
         if (phase === "sent")
@@ -2073,4 +2073,128 @@ for (const picker of [false, true]) {
       previousSize = resized.size;
     }
   });
+}
+
+for (const picker of [false, true]) {
+  test(
+    "named cards preserve usable controls at all sizes with picker " + picker,
+    async ({ page }) => {
+      await fixture(page, 184, 56);
+      const card = page.locator("homecall-card");
+      await card.evaluate((c, picker) => {
+        c.setConfig({
+          ...c.config,
+          show_speaker_selection: picker,
+          name: "Outside",
+        });
+      }, picker);
+      await expect(card.locator(".card-name")).toBeVisible();
+      await expect(card.locator(".main")).toHaveAttribute(
+        "aria-label",
+        "Start microphone · Outside",
+      );
+      const errors = await card.evaluate((c) => {
+        const errors = [];
+        const q = (sel) => c._view.querySelector(sel);
+        const box = (sel) => q(sel).getBoundingClientRect();
+        const names = [
+          "Outside",
+          "A very long room name that needs an ellipsis",
+          "المطبخ",
+        ];
+        for (const [w, h] of [
+          [160, 56],
+          [184, 56],
+          [184, 120],
+          [184, 184],
+          [246, 184],
+          [376, 248],
+          [500, 312],
+        ]) {
+          for (const [i, name] of names.entries()) {
+            c.dir = i === 2 ? "rtl" : "ltr";
+            c.style.width = w + "px";
+            c.style.height = h + "px";
+            c.style.setProperty("--ha-font-size-m", i === 1 ? "21px" : "14px");
+            c.style.setProperty("--ha-font-size-s", i === 1 ? "18px" : "12px");
+            c.style.setProperty(
+              "--primary-text-color",
+              i === 1 ? "#e1e1e1" : "#141414",
+            );
+            c.setConfig({ ...c.config, name });
+            c._applyLayout();
+            const card = box("ha-card");
+            let x;
+            for (const phase of [
+              "ready",
+              "starting",
+              "recording",
+              "recorded",
+              "sending",
+              "sent",
+              "error",
+            ]) {
+              c._phase = phase;
+              c._button(phase === "recording" ? "Senden" : "Mikrofon starten");
+              const id = [w, h, i, phase].join("/");
+              const mic = box(".main");
+              if (x === undefined) x = mic.left;
+              if (Math.abs(x - mic.left) > 0.5) errors.push([id, "mic moved"]);
+              if (phase === "ready" && q(".card-name").hidden)
+                errors.push([id, "missing name"]);
+              if (
+                i === 0 &&
+                w === 184 &&
+                h === 184 &&
+                phase === "recording" &&
+                q(".card-name").hidden
+              )
+                errors.push([id, "lost name"]);
+              if (!q(".action-label").hidden) errors.push([id, "double label"]);
+              const rects = [
+                ".main",
+                ".card-name",
+                ".time",
+                ".targets",
+                ".discard",
+                ".status-more",
+              ]
+                .map((s) => [s, box(s)])
+                .filter(([, b]) => b.width && b.height);
+              for (const [j, [s, b]] of rects.entries()) {
+                if (
+                  b.left < card.left - 0.5 ||
+                  b.right > card.right + 0.5 ||
+                  b.top < card.top - 0.5 ||
+                  b.bottom > card.bottom + 0.5
+                )
+                  errors.push([id, s, "outside"]);
+                for (const [other, r] of rects.slice(j + 1)) {
+                  if (
+                    Math.min(b.right, r.right) - Math.max(b.left, r.left) >
+                      0.5 &&
+                    Math.min(b.bottom, r.bottom) - Math.max(b.top, r.top) > 0.5
+                  )
+                    errors.push([id, s, other]);
+                }
+              }
+            }
+          }
+        }
+        return errors;
+      });
+      expect(errors).toEqual([]);
+      await card.evaluate((c) => {
+        c.style.width = "184px";
+        c.style.height = "56px";
+        c._phase = "ready";
+        c.setConfig({ ...c.config, name: "  " });
+        c._applyLayout();
+      });
+      await expect(card.locator(".card-name")).toBeHidden();
+      const b = await card.boundingBox(),
+        m = await card.locator(".main").boundingBox();
+      expect(m.x + m.width / 2).toBeCloseTo(b.x + b.width / 2, 1);
+    },
+  );
 }

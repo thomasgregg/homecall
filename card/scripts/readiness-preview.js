@@ -106,13 +106,13 @@ function render() {
           (_, i) =>
             0.04 + 0.35 * Math.sin(i * 0.83) ** 2 * Math.sin(i * 0.23) ** 2,
         );
-        const summary = this._view.querySelector("summary");
+        const summary = this._view.querySelector(".targets");
         summary.querySelector("span").textContent = this._t("1 Lautsprecher");
         summary.setAttribute("aria-label", this._t("1 Lautsprecher"));
         this._button(phases[phase][1], phases[phase][2]);
         this._setStatus(
           phase === "sent"
-            ? this._t("An {count} Lautsprecher gesendet.", { count: 1 })
+            ? this._t("An 1 Lautsprecher gesendet.")
             : phases[phase][3],
         );
         this._applyLayout();
@@ -121,7 +121,7 @@ function render() {
         // A static preview cannot start a real recording or send anything.
         this._view.querySelector(".main").onclick = null;
         this._view.querySelector(".discard").onclick = null;
-        summary.onclick = (event) => event.preventDefault();
+        for (const button of summary.children) button.onclick = null;
       };
       card.config = { show_speaker_selection: picker };
       card._hass = { locale: { language: lang } };

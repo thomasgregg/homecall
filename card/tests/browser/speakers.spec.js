@@ -89,7 +89,7 @@ async function setup(
         exact: true,
       })
       .click();
-  else await page.locator("homecall-card summary").click();
+  else await page.locator("homecall-card .targets > :visible").click();
   await expect(
     page.locator(legacyList ? "ha-list" : "ha-list-selectable"),
   ).toBeVisible();
@@ -160,7 +160,7 @@ for (const width of [320, 360, 414])
           const fields = await page
             .locator("homecall-card-editor .appearance ha-form")
             .evaluate((form) => form.schema.map((field) => field.name));
-          expect(fields).toEqual(["show_speaker_selection"]);
+          expect(fields).toEqual(["name", "show_speaker_selection"]);
           await expect(
             page.getByText("These recipients are selected by default.", {
               exact: true,
@@ -422,4 +422,64 @@ test("the card reloads when an offline Voice Satellite kiosk comes online", asyn
     .poll(() => page.evaluate(() => window.statusRequests))
     .toBeGreaterThan(before);
   await expect(page.locator("ha-list-item-option")).toHaveCount(1);
+});
+
+test("the optional card name uses a text selector and clears cleanly", async ({
+  page,
+}) => {
+  await setup(page, "de", true);
+  const editor = page.locator("homecall-card-editor");
+  const result = await editor.evaluate((e) => {
+    const form = e.shadowRoot.querySelector(".appearance ha-form");
+    const original = e._config;
+    const change = (name) =>
+      form.dispatchEvent(
+        new CustomEvent("value-changed", {
+          detail: { value: { ...form.data, name } },
+        }),
+      );
+    const schema = form.schema[0];
+    change("Wohnzimmer Nord");
+    const saved = e._config;
+    change("  ");
+    e.hass = { ...e._hass, locale: { language: "en" } };
+    return {
+      original,
+      schema,
+      saved,
+      cleared: e._config,
+      list: e.shadowRoot
+        .querySelector(".speaker-list")
+        .getAttribute("aria-label"),
+    };
+  });
+  expect(result.schema).toEqual({ name: "name", selector: { text: {} } });
+  expect(result.saved).toEqual({ ...result.original, name: "Wohnzimmer Nord" });
+  expect(result.cleared).toEqual(result.original);
+  expect(result.list).toBe("Speakers");
+});
+
+test("renaming preserves the live selection and does not inject markup", async ({
+  page,
+}) => {
+  await setup(page);
+  await page.locator("ha-list-item-option").nth(1).click();
+  await page.keyboard.press("Escape");
+  const result = await page.locator("homecall-card").evaluate((c) => {
+    const before = [...c._selection];
+    const view = c._view;
+    const name = "<b>Kitchen & hall</b>";
+    c.setConfig({ ...c.config, name });
+    return {
+      before,
+      after: c._selection,
+      same: view === c._view,
+      text: c._view.querySelector(".card-name").textContent,
+      html: !!c._view.querySelector(".card-name b"),
+    };
+  });
+  expect(result.after).toEqual(result.before);
+  expect(result.same).toBe(true);
+  expect(result.text).toBe("<b>Kitchen & hall</b>");
+  expect(result.html).toBe(false);
 });

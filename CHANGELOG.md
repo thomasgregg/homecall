@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.14.0-beta.1
+
+- Give each HomeCall card an optional **Name** under **Appearance**. On a one-row card it appears beside the microphone. On taller cards it appears below. Leave it empty to keep the original layout. Thanks to @richtj999 for [the suggestion](https://github.com/thomasgregg/homecall/issues/31).
+- Use Home Assistant controls for speaker selection, recording actions and status details. Long names are shortened visually and remain available in the microphone tooltip and accessible label.
+- Keep the selected speakers when renaming a card. A single entity ID in `default_targets` selects just that speaker. Retry uses the current recipients after a configuration change.
+- Reconnect a fixed speaker when it comes back online. With the speaker picker visible, you still choose whether to add a recovered speaker again.
+
 ## 1.13.0
 
 - Send messages to browser kiosks and tablets running [Voice Satellite](https://github.com/jxlarrea/voice-satellite-card-integration). Add them under **Configure → Voice Satellite speakers**. Messages play through the kiosk's Voice Satellite media player and fetch audio from the kiosk's own Home Assistant address. See the [Voice Satellite guide](docs/voice-satellite.md) and [the proposal and patch from @JuraasicCoasterNerd](https://github.com/thomasgregg/homecall/issues/18).

@@ -19,8 +19,8 @@ export function registerHomeAssistantFixtures(legacyList = false) {
       constructor() {
         super();
         this.attachShadow({ mode: "open" }).innerHTML = `<style>
-        :host{display:inline-flex}button{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:var(--ha-button-height,44px);border:1px solid transparent;border-radius:var(--ha-button-border-radius,8px);background:transparent;color:var(--secondary-text-color,#666);font:inherit;cursor:pointer}:host(.main) button{background:var(--homecall-tone);color:white}button:focus-visible{outline:2px solid var(--primary-color);outline-offset:3px}[part=label]{display:flex;align-items:center;justify-content:center}[part=spinner]{display:none;box-sizing:border-box;width:1em;height:1em;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:turn .8s linear infinite}:host([data-loading]) [part=spinner]{display:block}:host([data-loading]) slot{display:none}button:disabled{cursor:default}@keyframes turn{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){[part=spinner]{animation:none}}
-      </style><button part="base"><span part="label"><slot></slot><span part="spinner" aria-hidden="true"></span></span></button>`;
+        :host{display:inline-flex}button{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:var(--ha-button-height,40px);gap:4px;padding-inline:12px;border:1px solid transparent;border-radius:var(--ha-button-border-radius,8px);background:transparent;color:var(--secondary-text-color,#666);font:inherit;font-weight:500;cursor:pointer}:host([size="s"]) button{height:32px}::slotted([slot]){--mdc-icon-size:24px}:host(.main) button{background:var(--homecall-tone);color:white}button:focus-visible{outline:2px solid var(--primary-color);outline-offset:3px}[part=label]{display:flex;align-items:center;justify-content:center}[part=spinner]{display:none;box-sizing:border-box;width:1em;height:1em;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:turn .8s linear infinite}:host([data-loading]) [part=spinner]{display:block}:host([data-loading]) slot{display:none}button:disabled{cursor:default}@keyframes turn{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){[part=spinner]{animation:none}}
+      </style><button part="base"><slot name="start"></slot><span part="label"><slot></slot><span part="spinner" aria-hidden="true"></span></span><slot name="end"></slot></button>`;
       }
       get loading() {
         return this.hasAttribute("data-loading");
@@ -39,6 +39,37 @@ export function registerHomeAssistantFixtures(legacyList = false) {
       _syncDisabled() {
         this.shadowRoot.querySelector("button").disabled =
           this.disabled || this.loading;
+      }
+    },
+  );
+  customElements.define(
+    "ha-icon-button",
+    class extends HTMLElement {
+      constructor() {
+        super();
+        this.attachShadow({ mode: "open" }).innerHTML =
+          `<style>:host{display:inline-flex}button{width:var(--ha-icon-button-size,48px);height:var(--ha-icon-button-size,48px);border:0;border-radius:50%;background:transparent;display:flex;align-items:center;justify-content:center;padding:0;color:inherit}::slotted(*){--mdc-icon-size:24px}</style><button><slot></slot></button>`;
+      }
+      get disabled() {
+        return this.shadowRoot.querySelector("button").disabled;
+      }
+      set disabled(value) {
+        this.shadowRoot.querySelector("button").disabled = value;
+      }
+      set label(value) {
+        this.shadowRoot
+          .querySelector("button")
+          .setAttribute("aria-label", value);
+      }
+    },
+  );
+  customElements.define(
+    "ha-tile-info",
+    class extends HTMLElement {
+      constructor() {
+        super();
+        this.attachShadow({ mode: "open" }).innerHTML =
+          `<style>:host{display:block;width:100%;font-size:var(--ha-font-size-m,14px);line-height:1.6;font-weight:500}slot{display:flex}::slotted(*){width:100%}</style><slot name="primary"></slot>`;
       }
     },
   );

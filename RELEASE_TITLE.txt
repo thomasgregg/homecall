@@ -1,1 +1,1 @@
-Send announcements to Voice Satellite kiosks
+Optional names for HomeCall cards (beta 1)

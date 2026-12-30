@@ -1,7 +1,7 @@
-/*! HomeCall Card v1.13.0 | MIT License | github.com/thomasgregg/homecall */
+/*! HomeCall Card v1.14.0-beta.1 | MIT License | github.com/thomasgregg/homecall */
 (() => {
   // src/layout.js
-  function homeCallLayout(width, height, hasSelector = true, selectorWidth = 100, footerWidths = null) {
+  function homeCallLayout(width, height, hasSelector = true, selectorWidth = 100, footerWidths = null, named = false) {
     if (height < 120) {
       const padding2 = 6;
       const button2 = Math.max(
@@ -44,12 +44,12 @@
       0,
       width / 2 - padding - (footer.borderX ?? 1) - Math.max(footer.discard, footer.time) - 8
     );
-    const showLabel = width >= 200 && height >= 220 && labelSpace >= 60;
-    const edgeFooter = !hasSelector && !showLabel && compact;
+    const showLabel = named || width >= 200 && height >= 220 && labelSpace >= 60;
+    const edgeFooter = !hasSelector && (!showLabel || named) && compact;
     const footerPadding = edgeFooter ? 8 : padding;
     const balancedFooter = showLabel && !compact;
     const footerBottom = balancedFooter ? 8 : footerPadding;
-    const captionInset = balancedFooter ? (44 + 32) / 2 : 32;
+    const captionInset = named ? narrow ? 32 : 38 : (balancedFooter ? 22 : 16) + (footer.captionLineHeight ?? 16);
     const captionGap = balancedFooter ? 12.5 : 8;
     const narrowClearance = narrow;
     const discardHeight = narrowClearance ? 32 : 44;
@@ -88,7 +88,7 @@
       )
     );
     let centerY = height / 2;
-    if (!hasSelector) {
+    if (!hasSelector || named && compact) {
       const borderY = footer.borderY ?? 1, clearance = showLabel ? 8.5 : 8;
       const maximum = Math.floor(
         Math.min(
@@ -100,7 +100,15 @@
         )
       );
       for (let candidate = maximum; candidate >= minimumButton; candidate--) {
-        const radius = candidate * 0.59, minimumY = padding + borderY + radius;
+        const radius = candidate * 0.59;
+        let minimumY = padding + borderY + radius;
+        const distance = Math.max(0, cornerX - (footer.borderX ?? 1));
+        if (hasSelector && distance < radius + clearance) {
+          minimumY = Math.max(
+            minimumY,
+            selectorTop + selectorHeight + borderY + Math.sqrt((radius + clearance) ** 2 - distance ** 2)
+          );
+        }
         let maximumY = height - padding - borderY - radius;
         if (showLabel)
           maximumY = Math.min(
@@ -131,16 +139,23 @@
     if (narrow && height === 120) {
       button = Math.min(
         button,
-        homeCallLayout(200, height, hasSelector, selectorWidth, {
-          ...footer,
-          time: footer.regularTime ?? footer.time
-        }).button
+        homeCallLayout(
+          200,
+          height,
+          hasSelector,
+          selectorWidth,
+          {
+            ...footer,
+            time: footer.regularTime ?? footer.time
+          },
+          named
+        ).button
       );
     }
     const visualHeight = Math.min(
       button * 1.44,
       height - 2 * padding,
-      hasSelector ? Infinity : 2 * Math.min(
+      hasSelector && !named ? Infinity : 2 * Math.min(
         centerY - padding - (footer.borderY ?? 1),
         height - padding - (footer.borderY ?? 1) - centerY
       )
@@ -328,6 +343,10 @@
   }
   function homeCallSyncSpeakerList(list, targets, selected, language, allowUnavailable) {
     if (!list) return;
+    list.setAttribute(
+      "aria-label",
+      language === "de" ? "Lautsprecher" : "Speakers"
+    );
     for (const row of list.children) {
       const target = targets.find((target2) => target2.entity_id === row.value);
       if (!target) continue;
@@ -393,6 +412,7 @@
     "Die Durchsage ist fehlgeschlagen.": "The announcement failed.",
     "Deine Sprachnachricht wurde abgerufen.": "Your voice message was retrieved.",
     "An die Lautsprecher gesendet. Der Audioabruf ist noch nicht best\xE4tigt.": "Sent to the speakers. Audio retrieval has not been confirmed yet.",
+    "An 1 Lautsprecher gesendet.": "Sent to 1 speaker.",
     "An {count} Lautsprecher gesendet.": "Sent to {count} speakers.",
     "Einige Ger\xE4te konnten nicht erreicht werden.": "Some devices could not be reached.",
     "Eigene Durchsagelautst\xE4rke nicht verf\xFCgbar: {speakers}.": "Custom announcement volume unavailable: {speakers}.",
@@ -407,6 +427,19 @@
     "Zu viele Durchsagen. Bitte kurz warten.": "Too many announcements. Please wait a moment.",
     "Zeitlimit erreicht - bereit zum Senden.": "Limit reached - ready to send."
   };
+  function homeCallConfig(config) {
+    const result = { ...config };
+    if ("default_targets" in config) {
+      const value = config.default_targets;
+      const ids = Array.isArray(value) ? value : [value];
+      result.default_targets = [
+        ...new Set(
+          ids.filter((id) => typeof id === "string" && id.trim()).map((id) => id.trim())
+        )
+      ];
+    }
+    return result;
+  }
   var HomeCallCard = class extends HTMLElement {
     constructor() {
       super();
@@ -415,9 +448,23 @@
       this._levels = Array(64).fill(0);
     }
     setConfig(config) {
+      config = homeCallConfig(config);
       if (JSON.stringify(config) === JSON.stringify(this.config)) return;
-      this._close();
+      const previous = this.config;
       this.config = config;
+      this._name = typeof config.name === "string" ? config.name.trim() : "";
+      if (this._view && previous && Object.keys({ ...previous, ...config }).every((key) => {
+        if (key === "name") return true;
+        if (key === "show_speaker_selection")
+          return previous[key] === false === (config[key] === false);
+        return JSON.stringify(previous[key]) === JSON.stringify(config[key]);
+      })) {
+        this._setName();
+        this._labelAction();
+        this._applyLayout();
+        return;
+      }
+      this._close();
       this._render();
     }
     set hass(hass) {
@@ -430,29 +477,55 @@
       else if (this._phase === "error" && this._availabilityError && this._availabilitySnapshot !== this._availabilityState())
         this._retryAvailability();
       else if (this._phase === "ready" && this._targets && this._view?.querySelector(".speaker-list")) {
-        const targets = this._targets.map((target) => ({
-          ...target,
-          available: homeCallSpeakerAvailable(target, hass)
-        }));
-        if (targets.some(
-          (target, index) => target.available !== this._targets[index].available
-        )) {
-          this._targets = targets;
-          this._skippedTargets = [
-            .../* @__PURE__ */ new Set([
-              ...this._skippedTargets || [],
-              ...this._selection.filter(
-                (id) => !targets.some(
-                  (target) => target.entity_id === id && target.available
-                )
-              )
-            ])
-          ];
-          this._selection = this._selection.filter(
-            (id) => targets.some((target) => target.entity_id === id && target.available)
+        this._syncAvailability();
+      }
+    }
+    _fixedTarget() {
+      return this.config?.show_speaker_selection === false && this.config.default_targets?.length === 1 ? this.config.default_targets[0] : void 0;
+    }
+    _fixedOnline(id) {
+      const state = this._hass?.states?.[id]?.state;
+      return state !== void 0 && homeCallEntityAvailable(id, state);
+    }
+    _syncAvailability() {
+      const id = this._fixedTarget();
+      if (id && !this._targets.some((t) => t.entity_id === id)) {
+        const wasOnline = this._fixedWasOnline;
+        this._fixedWasOnline = this._fixedOnline(id);
+        if (!wasOnline && this._fixedWasOnline) this._load();
+        return;
+      }
+      const targets = this._targets.map((target) => ({
+        ...target,
+        available: homeCallSpeakerAvailable(target, this._hass)
+      }));
+      if (targets.some(
+        (target, index) => target.available !== this._targets[index].available
+      )) {
+        this._targets = targets;
+        if (id) {
+          const available = targets.some(
+            (t) => t.entity_id === id && t.available
           );
+          this._selection = available ? [id] : [];
+          this._skippedTargets = available ? [] : [id];
           this._updateSelection();
+          return;
         }
+        this._skippedTargets = [
+          .../* @__PURE__ */ new Set([
+            ...this._skippedTargets || [],
+            ...this._selection.filter(
+              (id2) => !targets.some(
+                (target) => target.entity_id === id2 && target.available
+              )
+            )
+          ])
+        ];
+        this._selection = this._selection.filter(
+          (id2) => targets.some((target) => target.entity_id === id2 && target.available)
+        );
+        this._updateSelection();
       }
     }
     _availabilityState() {
@@ -463,8 +536,7 @@
       );
     }
     _retryAvailability() {
-      this._nextSelection = this._selection?.length ? [...this._selection] : null;
-      this._load();
+      this._load(this._selection?.length ? [...this._selection] : void 0);
     }
     _t(text, values = {}) {
       let result = this._lang === "de" ? text : HOMECALL_EN[text] || text;
@@ -475,14 +547,21 @@
     _button(text, kind = "microphone") {
       const b = this._view.querySelector(".main");
       b.disabled = false;
-      b.setAttribute("aria-label", this._t(text));
-      b.title = this._t(text);
+      this._action = this._t(text);
+      this._labelAction();
       if (b.dataset.kind !== kind) {
         b.dataset.kind = kind;
         b.innerHTML = '<ha-icon icon="mdi:' + kind + '"></ha-icon>';
       }
       this._view.querySelector(".action-label").textContent = this._t(text);
       this._syncPhase();
+    }
+    _labelAction() {
+      const b = this._view.querySelector(".main");
+      const description = this._name ? this._action + " \xB7 " + this._name : this._action;
+      b.accessibleLabel = description;
+      b.setAttribute("aria-label", description);
+      b.title = description;
     }
     _syncCaption() {
       const label = this._view.querySelector(".action-label");
@@ -493,6 +572,11 @@
         stopping: "Beenden",
         recorded: "Bereit zum Senden"
       }[this._phase];
+      if (this._name) {
+        label.hidden = true;
+        this._syncName();
+        return;
+      }
       if (caption) label.textContent = this._t(caption);
       label.hidden = !this._layout?.showLabel;
       if (label.hidden) return;
@@ -501,10 +585,42 @@
         0,
         this._view.querySelector(".info").clientWidth - (status.hidden ? 0 : 2 * (status.getBoundingClientRect().width + 8))
       ) + "px" : "";
-      const fits = () => label.scrollHeight <= 32 && label.scrollWidth <= label.clientWidth + 1;
+      const twoLines = 2 * (parseFloat(getComputedStyle(label).lineHeight) || 16);
+      const fits = () => label.scrollHeight <= Math.ceil(twoLines) && label.scrollWidth <= label.clientWidth + 1;
       if (!fits() && this._phase === "recorded")
         label.textContent = this._t("Senden");
       label.hidden = !fits();
+    }
+    _setName() {
+      this._view.toggleAttribute("data-named", !!this._name);
+      const name = this._view.querySelector(".card-name");
+      name.hidden = true;
+      name.querySelector("span").textContent = this._name || "";
+      name.title = this._name || "";
+      if (!this._name) return;
+      if (!customElements.get("ha-tile-info") && !this._tileRequested && window.loadCardHelpers) {
+        this._tileRequested = true;
+        window.loadCardHelpers().then(
+          (helpers) => helpers.createCardElement({
+            type: "tile",
+            entity: this.config.default_targets?.[0] || "media_player.homecall"
+          })
+        ).catch(() => {
+          this._tileRequested = false;
+        });
+      }
+    }
+    _syncName() {
+      const name = this._view.querySelector(".card-name");
+      const info = this._view.querySelector(".info");
+      const short = this._layout?.short;
+      const width = (selector) => this._view.querySelector(selector).getBoundingClientRect().width;
+      const start = Math.max(width(".discard"), width(".status-more"));
+      const end = short && this.config.show_speaker_selection !== false ? 0 : width(".time");
+      const inset = Math.max(start, end);
+      const space = short ? info.clientWidth - (start ? start + 8 : 0) - (end ? end + 8 : 0) : info.clientWidth - (inset ? 2 * (inset + 8) : 0);
+      name.style.maxWidth = Math.max(0, space) + "px";
+      name.hidden = space < 32;
     }
     static async getConfigElement() {
       await homeCallNativeForms();
@@ -525,45 +641,97 @@
     _render() {
       if (!this.config || !this._hass || !this.isConnected) return;
       this.shadowRoot.innerHTML = `<style>
-:host{display:block;height:100%;min-width:0;font-family:var(--primary-font-family,Roboto,sans-serif);--homecall-button-size:112px;--homecall-icon-size:63px;--homecall-padding:20px;--homecall-selector-top:10px;--homecall-content-inset:13px;--homecall-control-size:44px;--homecall-control-radius:var(--ha-border-radius-md)}
+:host{display:block;height:100%;min-width:0;font-family:var(--primary-font-family,var(--ha-font-family-body,inherit));--homecall-button-size:112px;--homecall-icon-size:63px;--homecall-padding:20px;--homecall-selector-top:10px;--homecall-content-inset:13px;--homecall-control-size:44px}
 ha-card{display:flex;position:relative;flex-direction:column;box-sizing:border-box;height:100%;min-height:56px;min-width:0;padding:var(--homecall-padding);color:var(--primary-text-color);--homecall-tone:var(--ha-color-fill-primary-loud-resting,var(--primary-color))}
 ha-card[data-tone="red"]{--homecall-tone:var(--ha-color-fill-danger-loud-resting,var(--error-color))}[hidden]{display:none!important}.header{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:32px;position:absolute;top:var(--homecall-selector-top);inset-inline:var(--homecall-padding);z-index:2;pointer-events:none}
-.targets{margin:0 0 0 auto;max-width:100%;flex:none;pointer-events:auto;color:var(--secondary-text-color);font-size:var(--ha-font-size-m)}.targets summary{display:flex;align-items:center;justify-content:flex-end;gap:4px;cursor:pointer;list-style:none;min-height:32px;min-width:44px;max-width:100%;border-radius:var(--homecall-control-radius);padding-inline:6px;margin-inline-end:calc(var(--homecall-content-inset) - 6px);-webkit-tap-highlight-color:transparent}.targets summary span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.targets summary::-webkit-details-marker{display:none}.targets summary:focus-visible{outline:2px solid var(--ha-color-focus);outline-offset:2px}.targets summary ha-icon{--mdc-icon-size:18px;flex:none}.targets .speaker-icon{display:none}.targets[open] .chevron{transform:rotate(180deg)}.targets summary[aria-disabled="true"]{color:var(--disabled-text-color);cursor:default}
+.targets{display:flex;margin-inline-start:auto;max-width:100%;min-width:0;pointer-events:auto;color:var(--secondary-text-color)}
+.picker-text{max-width:100%;min-width:0}
+.picker-text span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ha-icon-button{--ha-icon-button-size:var(--homecall-control-size);color:var(--secondary-text-color)}
+ha-card[data-compact="true"] .picker-text,ha-card[data-compact="true"] .discard-text,ha-card:not([data-compact="true"]) .picker-icon,ha-card:not([data-compact="true"]) .discard-icon{display:none}
 .list,.status-popover{position:fixed;inset:auto;margin:0;box-sizing:border-box;color:var(--primary-text-color);font:var(--ha-font-size-m)/var(--ha-line-height-normal) var(--primary-font-family,Roboto,sans-serif);padding:8px 12px;overflow:auto;overscroll-behavior:contain;background:var(--ha-card-background,var(--card-background-color));border:1px solid var(--divider-color);border-radius:var(--ha-border-radius-lg);box-shadow:var(--ha-box-shadow-l)}.list{overflow-x:hidden}.status-popover{padding:16px;overflow-wrap:anywhere}.list ha-checkbox.all{display:flex;min-height:44px;border-bottom:1px solid var(--divider-color);margin-bottom:4px;padding-bottom:4px}
 .action{display:flex;position:absolute;inset:0;pointer-events:none;flex-direction:column;align-items:center;justify-content:center}.visual{transform:translateY(var(--homecall-action-offset,0px));position:relative;display:flex;align-items:center;justify-content:center;width:calc(100% - 2*var(--homecall-padding));height:var(--homecall-visual-height,calc(var(--homecall-button-size)*1.44));max-height:calc(100% - 2*var(--homecall-padding));flex:none;isolation:isolate}.halo{position:absolute;width:calc(var(--homecall-button-size)*1.18);height:calc(var(--homecall-button-size)*1.18);border-radius:50%;background:var(--homecall-tone);opacity:.18;pointer-events:none;z-index:-1}.wave{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none;z-index:-2}ha-card[data-phase="recording"] .wave,ha-card[data-phase="recorded"] .wave{opacity:.24}
 ha-card[data-phase="starting"] .halo{opacity:.08}ha-card[data-phase="recording"] .halo{opacity:1;background:none;mask:radial-gradient(circle,transparent 60%,black 61%)}ha-card[data-phase="recording"] .halo::before,ha-card[data-phase="recording"] .halo::after{content:"";position:absolute;inset:0;border-radius:inherit}ha-card[data-phase="recording"] .halo::before{background:var(--homecall-tone);opacity:.16}ha-card[data-phase="recording"] .halo::after{background:conic-gradient(var(--homecall-tone) var(--homecall-recording-progress,0deg),transparent 0);opacity:.46}
-.main{pointer-events:auto;--ha-button-height:var(--homecall-button-size);--ha-button-border-radius:50%;--ha-button-box-shadow:none;flex:none}.main::part(base){width:var(--homecall-button-size);padding:0}.main::part(label){display:flex;align-items:center;justify-content:center}.main::part(spinner){font-size:var(--homecall-icon-size)}.main ha-icon{--mdc-icon-size:var(--homecall-icon-size)}.main[data-kind="send-outline"] ha-icon{--mdc-icon-size:calc(var(--homecall-icon-size)*.75)}.action-label{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:var(--ha-font-size-m);font-weight:var(--ha-font-weight-medium,500);line-height:16px;max-width:var(--homecall-label-space);text-align:center;color:var(--primary-text-color);white-space:normal;flex:none}
+.main{pointer-events:auto;--ha-button-height:var(--homecall-button-size);--ha-button-border-radius:50%;--ha-button-box-shadow:none;flex:none}.main::part(base){width:var(--homecall-button-size);padding:0}.main::part(label){display:flex;align-items:center;justify-content:center}.main::part(spinner){font-size:var(--homecall-icon-size)}.main ha-icon{--mdc-icon-size:var(--homecall-icon-size)}.main[data-kind="send-outline"] ha-icon{--mdc-icon-size:calc(var(--homecall-icon-size)*.75)}.action-label{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:var(--ha-font-size-m);font-weight:var(--ha-font-weight-medium,500);line-height:var(--ha-line-height-condensed,1.2);max-width:var(--homecall-label-space);text-align:center;color:var(--primary-text-color);white-space:normal;flex:none}
 ha-card[data-edge-footer="true"] .info{bottom:8px;inset-inline:8px}ha-card[data-edge-footer="true"] .time{padding-inline-end:0}
-ha-card[data-narrow="true"] .info{height:32px;min-height:32px;align-items:flex-end}ha-card[data-narrow="true"] .discard{--ha-button-height:32px}ha-card[data-narrow="true"] .discard::part(base){min-width:32px;padding:0 5px}ha-card[data-narrow="true"] .time{font-size:12px;line-height:24px;gap:6px}
-.info{display:flex;position:absolute;bottom:var(--homecall-footer-bottom,var(--homecall-padding));inset-inline:var(--homecall-padding);pointer-events:none;align-items:center;justify-content:space-between;gap:8px;height:44px;min-height:44px;flex:none;color:var(--secondary-text-color);font-size:var(--ha-font-size-m);line-height:20px}.discard{pointer-events:auto;--ha-button-height:44px;--ha-button-border-radius:var(--homecall-control-radius);--ha-button-box-shadow:none;flex:none}.discard::part(base){padding:0 12px;min-width:44px}.discard::part(label){display:flex;align-items:center;gap:8px;font-size:var(--ha-font-size-m);font-weight:400;line-height:20px}.discard ha-icon{--mdc-icon-size:20px}.message-control{display:flex;align-items:center;justify-content:center;min-width:0;gap:4px}.status{line-height:20px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}.status-more{pointer-events:auto;flex:none;color:var(--secondary-text-color)}ha-card[data-phase="error"] .status-more ha-icon{color:var(--error-color)}ha-card[data-phase="sent"] .status-more ha-icon{color:var(--success-color)}ha-card[data-phase="ready"][data-skipped-targets="true"] .status-more ha-icon,ha-card[data-phase="sent"][data-partial-send="true"] .status-more ha-icon{color:var(--warning-color,var(--error-color))}.time{display:flex;align-items:center;gap:8px;margin-inline-start:auto;padding-inline-end:var(--homecall-content-inset);white-space:nowrap;font-variant-numeric:tabular-nums}ha-card[data-phase="recording"] .time:before{content:'';display:block;width:8px;height:8px;flex:none;border-radius:50%;background:var(--ha-color-fill-danger-loud-resting,var(--error-color))}
+ha-card[data-narrow="true"] .info{height:32px;min-height:32px;align-items:flex-end}ha-card[data-narrow="true"] .time{font-size:var(--ha-font-size-s,12px);line-height:var(--ha-line-height-normal,1.6);gap:6px}
+.card-name{position:absolute;inset-inline:0;margin-inline:auto;align-self:center;text-align:center;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--primary-text-color);pointer-events:auto}
+.card-name:not(:defined){font-size:var(--ha-font-size-m);font-weight:var(--ha-font-weight-medium,500)}
+.card-name span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.info{display:flex;position:absolute;bottom:var(--homecall-footer-bottom,var(--homecall-padding));inset-inline:var(--homecall-padding);pointer-events:none;align-items:center;justify-content:space-between;gap:8px;height:44px;min-height:44px;flex:none;color:var(--secondary-text-color);font-size:var(--ha-font-size-m);line-height:20px}.discard{display:flex;flex:none;pointer-events:auto}
+.message-control{display:flex;align-items:center;justify-content:center;min-width:0;gap:4px}.status{line-height:20px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}.status-more{pointer-events:auto;flex:none;color:var(--secondary-text-color)}ha-card[data-phase="error"] .status-more ha-icon{color:var(--error-color)}ha-card[data-phase="sent"] .status-more ha-icon{color:var(--success-color)}ha-card[data-phase="ready"][data-skipped-targets="true"] .status-more ha-icon,ha-card[data-phase="sent"][data-partial-send="true"] .status-more ha-icon{color:var(--warning-color,var(--error-color))}.time{display:flex;align-items:center;flex:none;gap:8px;margin-inline-start:auto;padding-inline-end:var(--homecall-content-inset);white-space:nowrap;font-variant-numeric:tabular-nums}ha-card[data-phase="recording"] .time:before{content:'';display:block;width:8px;height:8px;flex:none;border-radius:50%;background:var(--ha-color-fill-danger-loud-resting,var(--error-color))}
 .sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
 ha-card[data-compact="true"] .header{min-height:44px}
-ha-card[data-compact="true"] .targets summary{justify-content:center;margin-inline-end:calc(var(--homecall-content-inset) - 11px);padding-inline:0}ha-card[data-compact="true"] .targets summary span,ha-card[data-compact="true"] .targets .chevron{display:none}ha-card[data-compact="true"] .targets .speaker-icon{display:block;--mdc-icon-size:22px}ha-card[data-compact="true"] .discard .discard-label{display:none}ha-card[data-compact="true"] .message-control{gap:0}
+ha-card[data-compact="true"] .targets{margin-inline-end:calc(var(--homecall-content-inset) - 11px)}
+ha-card[data-compact="true"] .message-control{gap:0}
 ha-card[data-narrow="true"]{--homecall-control-size:32px}
-ha-card[data-compact="true"] .targets summary{box-sizing:border-box;width:var(--homecall-control-size);height:var(--homecall-control-size);min-width:var(--homecall-control-size);min-height:var(--homecall-control-size)}
-ha-card[data-compact="true"] .discard::part(base),.status-more::part(base){box-sizing:border-box;width:var(--homecall-control-size);min-width:var(--homecall-control-size);padding:0}
-.status-more{--ha-button-height:var(--homecall-control-size);--ha-button-border-radius:var(--homecall-control-radius);--ha-button-box-shadow:none}.status-more ha-icon{--mdc-icon-size:20px}
+ha-card[data-measuring] .discard[hidden]{display:flex!important;position:absolute;visibility:hidden}
+ha-card[data-measuring] .discard{width:max-content}
+.font-sample{position:absolute;font-variant-numeric:tabular-nums;visibility:hidden;pointer-events:none;white-space:nowrap;font-size:var(--ha-font-size-m);line-height:var(--ha-line-height-normal,1.6)}
 /* In a one-row card, side icons share the action's vertical centerline. */
 ha-card[data-short="true"]{--homecall-control-size:32px}
 ha-card[data-short="true"] .header{top:calc(50% - 16px);min-height:32px;height:32px}
-/* Lift the speaker/timer pair 3px to balance the visible artwork and text,
-   rather than the speaker's padded 32px hit area. Their hit areas stay separate. */
+/* Center the native 24px icon and countdown as a pair, with the
+   32px button hit area clear of the timer. */
 ha-card[data-short="true"]:has(.time:not([hidden])) .header{top:calc(50% - 26px)}
-ha-card[data-short="true"] .targets summary{margin-inline-end:6px}
+ha-card[data-short="true"] .targets{margin-inline-end:6px}
 ha-card[data-short="true"] .visual{width:calc(100% - 100px)}
 ha-card[data-short="true"] .wave{width:calc(100% - 12px);inset-inline-start:0;inset-inline-end:12px}
 ha-card[data-short="true"] .info{inset:0 var(--homecall-padding);height:100%;min-height:0}
 ha-card[data-short="true"] .discard,ha-card[data-short="true"] .message-control{position:absolute;inset-inline-start:6px;top:calc(50% - 16px);height:32px}
-ha-card[data-short="true"] .discard{--ha-button-height:32px}
-ha-card[data-short="true"] .time{position:absolute;inset-inline-end:0;top:calc(50% + 6px);width:44px;height:14px;justify-content:center;margin:0;padding:0;font-size:var(--ha-font-size-s,12px);line-height:14px;gap:4px}
+
+ha-card[data-short="true"] .time{position:absolute;inset-inline-end:0;top:calc(50% + 8px);width:44px;height:14px;justify-content:center;margin:0;padding:0;font-size:var(--ha-font-size-s,12px);line-height:14px;gap:4px}
 ha-card[data-short="true"] .time:before{position:absolute;inset-inline-start:0;top:50%;transform:translateY(-50%);width:6px;height:6px}
-ha-card[data-short="true"]:has(.header[hidden]) .time{top:calc(50% - 7px)}
-@media(hover:hover){.targets summary:hover{background:var(--ha-color-fill-neutral-quiet-hover)}}
-</style><ha-card><div class="header"><details class="targets"><summary><ha-icon class="speaker-icon" icon="mdi:volume-high"></ha-icon><span></span><ha-icon class="chevron" icon="mdi:chevron-down"></ha-icon></summary></details></div><div class="list" popover="auto"></div><div class="status-popover" popover="auto"></div><div class="action"><div class="visual"><canvas class="wave" aria-label="${this._t("Mikrofonpegel")}"></canvas><div class="halo" aria-hidden="true"></div><ha-button class="main" appearance="accent" variant="brand"></ha-button></div></div><div class="info"><div class="action-label"></div><ha-button class="discard" appearance="plain" variant="neutral" hidden><ha-icon icon="mdi:delete-outline"></ha-icon><span class="discard-label">${this._t("Verwerfen")}</span></ha-button><div class="message-control"><ha-button class="status-more" appearance="plain" variant="neutral" hidden></ha-button><div class="status" role="status" aria-live="polite"></div></div><div class="time" hidden>1:00</div></div></ha-card>`;
+ha-card[data-short="true"]:not([data-named]):has(.header[hidden]) .time{top:calc(50% - 7px)}
+ha-card[data-short="true"][data-named] .action{inset-inline-end:auto;inline-size:60px}
+ha-card[data-short="true"][data-named] .visual{width:calc(100% - 12px)}
+ha-card[data-short="true"][data-named] .wave{inset-inline:0;width:100%}
+ha-card[data-short="true"][data-named] .info{inset-inline-start:60px;justify-content:flex-start;gap:0}
+ha-card[data-short="true"][data-named]:has(.header:not([hidden])) .info{inset-inline-end:56px}
+ha-card[data-short="true"][data-named] .card-name{position:static;order:1;margin-inline:0;text-align:start}
+ha-card[data-short="true"][data-named] .discard,ha-card[data-short="true"][data-named] .message-control{position:static;align-self:center}
+ha-card[data-short="true"][data-named] .time{align-self:center;order:2;margin-inline-start:auto;position:relative;inset:auto;min-width:max-content;padding-inline-start:10px;width:auto}
+ha-card[data-short="true"][data-named]:has(.header:not([hidden])) .time{position:absolute;inset-inline-end:-50px;top:calc(50% + 8px);width:44px;padding:0}
+ha-card[data-short="true"][data-named] .discard:not([hidden]),ha-card[data-short="true"][data-named] .message-control:has(.status-more:not([hidden])){margin-inline-end:8px}
+
+
+</style>
+<ha-card>
+  <span class="font-sample" aria-hidden="true">00:00</span>
+  <div class="header">
+    <div class="targets">
+      <ha-button class="picker-text" appearance="plain" variant="neutral" size="s"><span></span><ha-icon slot="end" icon="mdi:chevron-down"></ha-icon></ha-button>
+      <ha-icon-button class="picker-icon"><ha-icon class="speaker-icon" icon="mdi:volume-high"></ha-icon></ha-icon-button>
+    </div>
+  </div>
+  <div class="list" popover="auto" id="recipients"></div>
+  <div class="status-popover" popover="auto"></div>
+  <div class="action"><div class="visual">
+    <canvas class="wave" aria-label="${this._t("Mikrofonpegel")}"></canvas>
+    <div class="halo" aria-hidden="true"></div>
+    <ha-button class="main" appearance="accent" variant="brand"></ha-button>
+  </div></div>
+  <div class="info">
+    <div class="action-label"></div>
+    <ha-tile-info class="card-name" hidden><span slot="primary" dir="auto"></span></ha-tile-info>
+    <div class="discard" hidden>
+      <ha-button class="discard-text" appearance="plain" variant="neutral"><ha-icon slot="start" icon="mdi:delete-outline"></ha-icon><span class="discard-label">${this._t("Verwerfen")}</span></ha-button>
+      <ha-icon-button class="discard-icon"><ha-icon icon="mdi:delete-outline"></ha-icon></ha-icon-button>
+    </div>
+    <div class="message-control">
+      <ha-icon-button class="status-more" hidden></ha-icon-button>
+      <div class="status" role="status" aria-live="polite"></div>
+    </div>
+    <div class="time" hidden>1:00</div>
+  </div>
+</ha-card>`;
       this._view = this.shadowRoot.querySelector("ha-card");
+      this._setName();
       const discard = this._view.querySelector(".discard");
-      discard.setAttribute("aria-label", this._t("Aufnahme verwerfen"));
-      discard.title = this._t("Aufnahme verwerfen");
+      const discardLabel = this._t("Aufnahme verwerfen");
+      discard.querySelector(".discard-icon").label = discardLabel;
+      discard.querySelector(".discard-text").accessibleLabel = discardLabel;
       discard.onclick = () => this._reset();
       this._view.querySelector(".status-more").onclick = () => this._showStatus();
       this._layoutObserver = new ResizeObserver(() => {
@@ -571,29 +739,37 @@ ha-card[data-short="true"]:has(.header[hidden]) .time{top:calc(50% - 7px)}
         this._layoutRaf = requestAnimationFrame(() => this._applyLayout());
       });
       this._layoutObserver.observe(this);
+      this._layoutObserver.observe(this._view.querySelector(".font-sample"));
+      this._layoutObserver.observe(this._view.querySelector(".targets"));
       this._applyLayout();
       const recipients = this._view.querySelector(".targets"), list = this._view.querySelector(".list");
       recipients.hidden = this.config.show_speaker_selection === false;
-      recipients.querySelector("summary").addEventListener("click", (event) => {
-        if (["starting", "recording", "stopping", "recorded", "sending"].includes(
-          this._phase
-        ))
-          event.preventDefault();
-      });
-      recipients.addEventListener("toggle", () => {
-        if (!this._view) return;
-        if (!recipients.open) {
+      for (const trigger of recipients.children) {
+        trigger.setAttribute("aria-controls", list.id);
+        trigger.setAttribute("aria-expanded", "false");
+        let openOnPress = false;
+        trigger.onpointerdown = () => {
+          openOnPress = list.matches(":popover-open");
+        };
+        trigger.onclick = (event) => {
+          if (trigger.disabled) return;
+          if (event.detail && openOnPress) {
+            this._hideTargets();
+            return;
+          }
           if (list.matches(":popover-open")) list.hidePopover();
-          return;
-        }
-        if (!this._positionTargets()) {
-          recipients.open = false;
-          return;
-        }
-        if (!list.matches(":popover-open")) list.showPopover();
-      });
-      list.addEventListener("toggle", (event) => {
-        if (event.newState === "closed") recipients.open = false;
+          else if (this._positionTargets()) {
+            list.showPopover({ source: trigger });
+            list.querySelector(".select-all")?.focus();
+          }
+        };
+      }
+      list.addEventListener("toggle", () => {
+        for (const trigger of recipients.children)
+          trigger.setAttribute(
+            "aria-expanded",
+            String(list.matches(":popover-open"))
+          );
       });
       this._view.addEventListener(
         "keydown",
@@ -603,8 +779,12 @@ ha-card[data-short="true"]:has(.header[hidden]) .time{top:calc(50% - 7px)}
             e.stopPropagation();
             const status = this._view.querySelector(".status-popover");
             if (status.matches(":popover-open")) status.hidePopover();
-            else if (recipients.open) recipients.open = false;
-            else if (["starting", "recording", "stopping", "recorded"].includes(
+            else if (list.matches(":popover-open")) {
+              list.hidePopover();
+              recipients.querySelector(
+                this._layout.compact ? ".picker-icon" : ".picker-text"
+              ).focus();
+            } else if (["starting", "recording", "stopping", "recorded"].includes(
               this._phase
             ))
               this._reset();
@@ -633,17 +813,27 @@ ha-card[data-short="true"]:has(.header[hidden]) .time{top:calc(50% - 7px)}
       };
       document.addEventListener("visibilitychange", this._visibility);
       this._dismissTargets = (event) => {
-        if (!event.composedPath().includes(list)) recipients.open = false;
+        if (!event.composedPath().includes(list)) this._hideTargets();
       };
       window.addEventListener("resize", this._dismissTargets);
       window.addEventListener("scroll", this._dismissTargets, true);
       this._load();
     }
+    _hideTargets() {
+      const list = this._view.querySelector(".list");
+      if (list?.matches(":popover-open")) list.hidePopover();
+    }
+    _setPickerLabel(text) {
+      const picker = this._view.querySelector(".targets");
+      picker.querySelector("span").textContent = text;
+      picker.querySelector(".picker-text").title = text;
+      picker.querySelector(".picker-icon").label = text;
+    }
     _positionTargets() {
       if (!this._view) return false;
       const bounds = homeCallRecipientBounds(
         this._view.getBoundingClientRect(),
-        this._view.querySelector("summary").getBoundingClientRect(),
+        this._view.querySelector(".targets").getBoundingClientRect(),
         { width: window.innerWidth, height: window.innerHeight },
         Math.min(16, this._layout?.padding || 16),
         !!this._layout?.short || this.clientWidth < 360
@@ -666,31 +856,38 @@ ha-card[data-short="true"]:has(.header[hidden]) .time{top:calc(50% - 7px)}
       this._view.dataset.compact = String(initial.compact);
       this._view.dataset.short = String(!!initial.short);
       this._view.dataset.narrow = String(width < 200);
-      const narrowFooter = width < 200;
-      const measure = this._view.querySelector("canvas").getContext("2d");
-      measure.font = (narrowFooter ? "12px " : "14px ") + getComputedStyle(this).fontFamily;
       const border = getComputedStyle(this._view);
+      const recipients = this._view.querySelector(".targets");
+      const selectorWidth = recipients.getBoundingClientRect().width + (parseFloat(getComputedStyle(recipients).marginInlineEnd) || 0);
+      this._view.dataset.measuring = "";
+      const measure = (selector) => Math.ceil(
+        this._view.querySelector(selector).getBoundingClientRect().width
+      );
+      const timerStyle = getComputedStyle(this._view.querySelector(".time"));
+      const canvas = this._view.querySelector("canvas").getContext("2d");
+      canvas.font = timerStyle.fontSize + " " + timerStyle.fontFamily;
+      const time = Math.ceil(canvas.measureText("00:00").width) + 8 + parseFloat(timerStyle.columnGap) + 13;
       const footerWidths = {
-        discard: initial.compact ? 46 : Math.ceil(measure.measureText(this._t("Verwerfen")).width) + 54,
-        time: Math.ceil(measure.measureText("00:00").width) + (narrowFooter ? 21 : 29),
+        discard: measure(".discard"),
+        time,
+        regularTime: measure(".font-sample") + 29,
+        captionLineHeight: parseFloat(
+          getComputedStyle(this._view.querySelector(".action-label")).lineHeight
+        ) || 16,
         borderX: Math.max(
           parseFloat(border.borderLeftWidth) || 0,
           parseFloat(border.borderRightWidth) || 0
         ),
         borderY: parseFloat(border.borderBottomWidth) || 0
       };
-      if (narrowFooter && height === 120) {
-        measure.font = "14px " + getComputedStyle(this).fontFamily;
-        footerWidths.regularTime = Math.ceil(measure.measureText("00:00").width) + 29;
-      }
-      const summary = this._view.querySelector("summary");
-      const selectorWidth = summary.getBoundingClientRect().width + parseFloat(getComputedStyle(summary).marginInlineEnd);
+      delete this._view.dataset.measuring;
       const layout = homeCallLayout(
         width,
         height,
         this.config.show_speaker_selection !== false,
         selectorWidth,
-        footerWidths
+        footerWidths,
+        !!this._name
       );
       this._layout = layout;
       this._view.dataset.edgeFooter = String(layout.edgeFooter);
@@ -723,8 +920,8 @@ ha-card[data-short="true"]:has(.header[hidden]) .time{top:calc(50% - 7px)}
       this._view.querySelector(".action-label").hidden = !layout.showLabel;
       this._view.querySelector(".header").hidden = this.config.show_speaker_selection === false;
       this._syncPhase();
-      const recipients = this._view.querySelector(".targets");
-      if (recipients.open && !this._positionTargets()) recipients.open = false;
+      if (this._view.querySelector(".list").matches(":popover-open") && !this._positionTargets())
+        this._hideTargets();
     }
     _syncPhase() {
       if (!this._view) return;
@@ -748,22 +945,9 @@ ha-card[data-short="true"]:has(.header[hidden]) .time{top:calc(50% - 7px)}
           ["loading", "starting", "stopping", "sending"].includes(this._phase)
         )
       );
-      const summary = this._view.querySelector("summary");
-      summary.setAttribute(
-        "aria-disabled",
-        String(
-          ["starting", "recording", "stopping", "recorded", "sending"].includes(
-            this._phase
-          )
-        )
-      );
-      summary.tabIndex = [
-        "starting",
-        "recording",
-        "stopping",
-        "recorded",
-        "sending"
-      ].includes(this._phase) ? -1 : 0;
+      for (const selector of [".picker-text", ".picker-icon"]) {
+        this._view.querySelector(selector).disabled = active || busy;
+      }
       const info = this._view.querySelector(".message-control"), status = this._view.querySelector(".status"), icon = this._view.querySelector(".status-more");
       info.classList.toggle("sr-only", this._phase === "recording" || starting);
       status.classList.toggle("sr-only", true);
@@ -845,7 +1029,9 @@ ha-card[data-short="true"]:has(.header[hidden]) .time{top:calc(50% - 7px)}
       } catch {
       }
     }
-    async _load() {
+    async _load(selection) {
+      const fixed = this._fixedTarget();
+      this._fixedWasOnline = fixed && this._fixedOnline(fixed);
       this._availabilityError = false;
       this._skippedTargets = [];
       this._recordingSkippedTargets = [];
@@ -864,12 +1050,7 @@ ha-card[data-short="true"]:has(.header[hidden]) .time{top:calc(50% - 7px)}
       }, 300);
       this._setStatus("Ger\xE4te werden geladen \u2026");
       this._button("Ger\xE4te werden geladen \u2026");
-      const summary = this._view.querySelector("summary");
-      summary.querySelector("span").textContent = this._t(
-        "Ger\xE4te werden geladen \u2026"
-      );
-      summary.setAttribute("aria-label", this._t("Ger\xE4te werden geladen \u2026"));
-      summary.title = this._t("Ger\xE4te werden geladen \u2026");
+      this._setPickerLabel(this._t("Ger\xE4te werden geladen \u2026"));
       this._view.querySelector(".list").textContent = this._t(
         "Ger\xE4te werden geladen \u2026"
       );
@@ -881,9 +1062,8 @@ ha-card[data-short="true"]:has(.header[hidden]) .time{top:calc(50% - 7px)}
         if (session !== this._session) return;
         if (!response.ok)
           throw new Error(data.error || "HomeCall ist noch nicht bereit.");
-        this._defaults = this._nextSelection || (Array.isArray(this.config.default_targets) ? this.config.default_targets : data.default_targets || []);
-        this._defaultsAll = !this._nextSelection && !Array.isArray(this.config.default_targets) && !this._defaults.length;
-        this._nextSelection = null;
+        this._defaults = selection || (Array.isArray(this.config.default_targets) ? this.config.default_targets : data.default_targets || []);
+        this._defaultsAll = !selection && !Array.isArray(this.config.default_targets) && !this._defaults.length;
         this._fillTargets(
           data.targets.map(
             (target) => target.transport === "voice_satellite" && target.available ? {
@@ -893,6 +1073,10 @@ ha-card[data-short="true"]:has(.header[hidden]) .time{top:calc(50% - 7px)}
           )
         );
         this._phase = "ready";
+        if (fixed && !this._fixedWasOnline && this._fixedOnline(fixed)) {
+          this._syncAvailability();
+          if (session !== this._session) return;
+        }
         this._setStatus("Tippe auf das Mikrofon");
         this._button("Mikrofon starten");
         this._updateSelection();
@@ -903,15 +1087,7 @@ ha-card[data-short="true"]:has(.header[hidden]) .time{top:calc(50% - 7px)}
         const message = error.message === "Kein Lautsprecher ist gerade erreichbar." ? error.message : "Ger\xE4te konnten nicht geladen werden.";
         this._availabilityError = error.message === "Kein Lautsprecher ist gerade erreichbar.";
         this._availabilitySnapshot = this._availabilityState();
-        const summary2 = this._view.querySelector("summary");
-        summary2.querySelector("span").textContent = this._t(
-          "Kein Lautsprecher ausgew\xE4hlt"
-        );
-        summary2.setAttribute(
-          "aria-label",
-          this._t("Kein Lautsprecher ausgew\xE4hlt")
-        );
-        summary2.title = this._t("Kein Lautsprecher ausgew\xE4hlt");
+        this._setPickerLabel(this._t("Kein Lautsprecher ausgew\xE4hlt"));
         this._view.querySelector(".list").textContent = this._t(message);
         this._setStatus(message);
         this._doneButton();
@@ -931,7 +1107,7 @@ ha-card[data-short="true"]:has(.header[hidden]) .time{top:calc(50% - 7px)}
       this._recordingSkippedTargets = [];
       this._started = 0;
       this._levels = Array(64).fill(0);
-      this._view.querySelector(".targets").open = false;
+      this._hideTargets();
       const status = this._view.querySelector(".status-popover");
       if (status.matches(":popover-open")) status.hidePopover();
       this._view.querySelector(".time").textContent = "1:00";
@@ -940,6 +1116,8 @@ ha-card[data-short="true"]:has(.header[hidden]) .time{top:calc(50% - 7px)}
         return;
       }
       this._phase = "ready";
+      this._syncAvailability();
+      if (this._phase !== "ready") return;
       this._button("Mikrofon starten");
       this._setStatus(this._readyStatus());
       this._view.querySelector(".main").disabled = !this._selection.length;
@@ -1004,12 +1182,12 @@ ha-card[data-short="true"]:has(.header[hidden]) .time{top:calc(50% - 7px)}
       this._recordingTargets = [...this._selection];
       this._recordingSkippedTargets = [...this._skippedTargets || []];
       this._diagnostics = {
-        card_version: false ? "development" : "1.13.0",
+        card_version: false ? "development" : "1.14.0-beta.1",
         browser_timings_ms: {}
       };
       const tapped = performance.now();
       this._phase = "starting";
-      this._view.querySelector(".targets").open = false;
+      this._hideTargets();
       this._button("Vorbereitung \u2026");
       this._setStatus("Mikrofon wird vorbereitet \u2026");
       try {
@@ -1228,10 +1406,7 @@ ha-card[data-short="true"]:has(.header[hidden]) .time{top:calc(50% - 7px)}
       all.checked = count === available.length;
       all.indeterminate = count > 0 && count < available.length;
       const text = count === 0 ? "Kein Lautsprecher ausgew\xE4hlt" : count === 1 ? "1 Lautsprecher" : count === available.length ? "Alle Lautsprecher" : "{count} Lautsprecher";
-      const summary = this._view.querySelector("summary");
-      summary.querySelector("span").textContent = this._t(text, { count });
-      summary.setAttribute("aria-label", this._t(text, { count }));
-      summary.title = this._t(text, { count });
+      this._setPickerLabel(this._t(text, { count }));
       if (this._phase === "ready") this._setStatus(this._readyStatus());
       if (["ready", "recording", "recorded"].includes(this._phase))
         this._view.querySelector(".main").disabled = count === 0;
@@ -1310,8 +1485,6 @@ ha-card[data-short="true"]:has(.header[hidden]) .time{top:calc(50% - 7px)}
         this._view.querySelector(".status").textContent = text;
         const icon = this._view.querySelector(".status-more");
         icon.label = text;
-        icon.setAttribute("aria-label", text);
-        icon.title = text;
         this._syncPhase();
       }
     }
@@ -1406,7 +1579,7 @@ ha-card[data-short="true"]:has(.header[hidden]) .time{top:calc(50% - 7px)}
     async _finish() {
       if (!["recording", "recorded"].includes(this._phase)) return;
       const session = this._session;
-      this._view.querySelector(".targets").open = false;
+      this._hideTargets();
       this._phase = "stopping";
       this._button("Aufnahme wird abgeschlossen \u2026", "stop");
       this._view.querySelector(".main").disabled = true;
@@ -1495,7 +1668,10 @@ ha-card[data-short="true"]:has(.header[hidden]) .time{top:calc(50% - 7px)}
         const skipped = this._skippedStatus(this._recordingSkippedTargets);
         this._partialSend = sent < targets.length || !!skipped;
         this._setStatus(
-          this._t("An {count} Lautsprecher gesendet.", { count: sent }) + (failed ? " " + this._t("Einige Ger\xE4te konnten nicht erreicht werden.") : "") + (deliveryWarnings.length ? "\n" + deliveryWarnings.join("\n") : "") + (skipped ? "\n" + skipped : "")
+          this._t(
+            sent === 1 ? "An 1 Lautsprecher gesendet." : "An {count} Lautsprecher gesendet.",
+            { count: sent }
+          ) + (failed ? " " + this._t("Einige Ger\xE4te konnten nicht erreicht werden.") : "") + (deliveryWarnings.length ? "\n" + deliveryWarnings.join("\n") : "") + (skipped ? "\n" + skipped : "")
         );
         this._doneButton();
         this._checkReceipt(data.receipt, 0);
@@ -1543,6 +1719,9 @@ ha-card[data-short="true"]:has(.header[hidden]) .time{top:calc(50% - 7px)}
       cancelAnimationFrame(this._layoutRaf);
       this._session = null;
       this._phase = "idle";
+      this._selection = [];
+      this._targets = void 0;
+      this._recordingTargets = void 0;
       this._release();
       clearTimeout(this._receiptTimer);
       cancelAnimationFrame(this._raf);
@@ -1576,13 +1755,15 @@ ha-card[data-short="true"]:has(.header[hidden]) .time{top:calc(50% - 7px)}
       this.attachShadow({ mode: "open" });
     }
     setConfig(config) {
+      config = homeCallConfig(config);
       if (JSON.stringify(config) === JSON.stringify(this._config)) return;
-      this._config = { ...config };
+      this._lastSelection = void 0;
+      this._config = config;
       this._render();
     }
     set hass(hass) {
       this._hass = hass;
-      this._lang = (hass.locale?.language || hass.language || "en").split("-")[0];
+      this._lang = (hass.locale?.language || hass.language || "en").toLowerCase().split("-")[0];
       if (!this._loading && !this._targets) this._load();
       this._render();
     }
@@ -1599,6 +1780,11 @@ ha-card[data-short="true"]:has(.header[hidden]) .time{top:calc(50% - 7px)}
     _change(data) {
       const config = { ...this._config };
       delete config.title;
+      if ("name" in data) {
+        if (typeof data.name === "string" && data.name.trim())
+          config.name = data.name;
+        else delete config.name;
+      }
       if ("show_diagnostics" in data) {
         if (data.show_diagnostics) config.show_diagnostics = true;
         else delete config.show_diagnostics;
@@ -1651,7 +1837,11 @@ ha-card[data-short="true"]:has(.header[hidden]) .time{top:calc(50% - 7px)}
         <ha-expansion-panel outlined class="troubleshooting"><ha-icon slot="leading-icon" icon="mdi:bug-outline"></ha-icon><span slot="header" role="heading" aria-level="3"></span><div class="panel-content"><ha-form></ha-form></div></ha-expansion-panel>`;
         for (const form of this.shadowRoot.querySelectorAll("ha-form")) {
           form.addEventListener("value-changed", (event) => {
-            if (event.target === form) this._change(event.detail.value);
+            if (event.target !== form) return;
+            const data = event.detail.value;
+            this._change(
+              form.closest(".appearance") ? { name: "", ...data } : data
+            );
           });
         }
       }
@@ -1659,8 +1849,12 @@ ha-card[data-short="true"]:has(.header[hidden]) .time{top:calc(50% - 7px)}
       const groups = {
         appearance: {
           title: de ? "Darstellung" : "Appearance",
-          fields: [{ name: "show_speaker_selection", selector: { boolean: {} } }],
+          fields: [
+            { name: "name", selector: { text: {} } },
+            { name: "show_speaker_selection", selector: { boolean: {} } }
+          ],
           data: {
+            name: typeof this._config.name === "string" ? this._config.name : "",
             show_speaker_selection: this._config.show_speaker_selection !== false
           }
         },
@@ -1695,6 +1889,7 @@ ha-card[data-short="true"]:has(.header[hidden]) .time{top:calc(50% - 7px)}
         }
       };
       const labels = {
+        name: this._hass?.localize?.("ui.panel.lovelace.editor.card.generic.name") || "Name",
         show_speaker_selection: de ? "Lautsprecherauswahl anzeigen" : "Show speaker selection",
         show_diagnostics: de ? "Diagnose anzeigen" : "Show diagnostics"
       };

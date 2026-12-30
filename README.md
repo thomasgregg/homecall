@@ -232,7 +232,7 @@ Unavailable or missing default recipients produce an amber warning, even with di
 
 The speaker picker uses Home Assistant's native list controls. Each row shows the speaker's Home Assistant name, with its area and availability below it. Two speakers named **Sonos** can appear with **Kitchen** and **Living room** on their second lines. If the name and area are still the same, HomeCall also shows the entity ID. To give two speakers in one room distinct names, rename them in Home Assistant. The card editor and HomeCall speaker settings show the same name and area details.
 
-The speaker picker also identifies the integration when the speaker name doesn't already identify it. Choose one route per physical speaker to avoid duplicate announcements. **Select all** chooses the currently available routes and clears the pending skipped-recipient warning. A recovered route is not automatically reselected.
+The speaker picker also identifies the integration when the speaker name doesn't already identify it. Choose one route per physical speaker to avoid duplicate announcements. **Select all** chooses the currently available routes and clears the pending skipped-recipient warning. With the picker visible, select a recovered route again. A card with one fixed recipient and a hidden picker reconnects to that speaker automatically.
 
 Tapping Send finishes capture and sends directly. There is no local recording-review step; an older saved `preview_before_send` option is ignored.
 
@@ -241,10 +241,26 @@ Tapping Send finishes capture and sends directly. There is no local recording-re
 | Option                   | Type         | Default                                              | Meaning                                                                                                                                                                    |
 | ------------------------ | ------------ | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `type`                   | string       | Required                                             | `custom:homecall-card`                                                                                                                                                     |
+| `name`                   | string       | Empty                                               | Optional display name for this card. Clearing the name restores the original layout. |
 | `show_speaker_selection` | boolean      | `true`                                               | Show the recipient picker                                                                                                                                                  |
-| `default_targets`        | string array | Integration defaults, otherwise all allowed speakers | Initial selection, using allowed Alexa `notify.*_speak` or configured DLNA, Sonos, Music Assistant, Google Cast or EchoMuse `media_player.*` or Voice Satellite `assist_satellite.*` entity IDs; `[]` selects none |
+| `default_targets`        | string or list | Integration defaults, otherwise all allowed speakers | Initial selection, using allowed Alexa `notify.*_speak` or configured DLNA, Sonos, Music Assistant, Google Cast or EchoMuse `media_player.*` or Voice Satellite `assist_satellite.*` entity IDs; `[]` selects none |
 | `show_diagnostics`       | boolean      | `false`                                              | Optional timing details under Troubleshooting in the editor; delivery warnings and errors remain available when off                                                        |
 | `grid_options`           | object       | 6 columns × 1 row                                    | Standard Home Assistant sections sizing                                                                                                                                    |
+
+For a dedicated speaker, select one device in **Default recipients**, turn off **Show speaker selection** and enter an optional **Name** under **Appearance**. The name only labels the card. The selected recipients determine where the recording plays.
+
+```yaml
+type: custom:homecall-card
+name: Outside
+default_targets:
+  - media_player.outside_2
+show_speaker_selection: false
+grid_options:
+  columns: 6
+  rows: 3
+```
+
+A one-row card shows the name beside the microphone. Taller cards show it underneath. Leave the field empty to keep the original layout, as in this example with two recipients.
 
 ```yaml
 type: custom:homecall-card

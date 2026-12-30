@@ -5,6 +5,7 @@ export function homeCallLayout(
   hasSelector = true,
   selectorWidth = 100,
   footerWidths = null,
+  named = false,
 ) {
   // One-row cards reserve the same side controls in every phase.
   if (height < 120) {
@@ -63,16 +64,20 @@ export function homeCallLayout(
         Math.max(footer.discard, footer.time) -
         8,
     );
-  const showLabel = width >= 200 && height >= 220 && labelSpace >= 60;
-  const edgeFooter = !hasSelector && !showLabel && compact;
+  const showLabel =
+    named || (width >= 200 && height >= 220 && labelSpace >= 60);
+  const edgeFooter = !hasSelector && (!showLabel || named) && compact;
   const footerPadding = edgeFooter ? 8 : padding;
   // The native 44px footer already supplies space below its text. Reclaim
   // the extra bottom padding on full-size caption cards, keeping side insets.
   const balancedFooter = showLabel && !compact;
   const footerBottom = balancedFooter ? 8 : footerPadding;
-  // A two-line caption is centered in the 44px footer: its top is 38px
-  // above the footer bottom. Leave 12px clear of the halo after rounding.
-  const captionInset = balancedFooter ? (44 + 32) / 2 : 32;
+  // Reserve two lines of action text, or one line of native Tile text.
+  const captionInset = named
+    ? narrow
+      ? 32
+      : 38
+    : (balancedFooter ? 22 : 16) + (footer.captionLineHeight ?? 16);
   const captionGap = balancedFooter ? 12.5 : 8;
   const narrowClearance = narrow;
   const discardHeight = narrowClearance ? 32 : 44;
@@ -118,7 +123,7 @@ export function homeCallLayout(
     ),
   );
   let centerY = height / 2;
-  if (!hasSelector) {
+  if (!hasSelector || (named && compact)) {
     // Find the largest action which clears the top, caption and footer controls.
     // Reserve the same controls in every state so starting or discarding cannot jump.
     const borderY = footer.borderY ?? 1,
@@ -133,8 +138,20 @@ export function homeCallLayout(
       ),
     );
     for (let candidate = maximum; candidate >= minimumButton; candidate--) {
-      const radius = candidate * 0.59,
-        minimumY = padding + borderY + radius;
+      const radius = candidate * 0.59;
+      let minimumY = padding + borderY + radius;
+      // A named card can move the action upward even with a corner picker.
+      // Keep the entire halo clear of its actual hit area.
+      const distance = Math.max(0, cornerX - (footer.borderX ?? 1));
+      if (hasSelector && distance < radius + clearance) {
+        minimumY = Math.max(
+          minimumY,
+          selectorTop +
+            selectorHeight +
+            borderY +
+            Math.sqrt((radius + clearance) ** 2 - distance ** 2),
+        );
+      }
       let maximumY = height - padding - borderY - radius;
       if (showLabel)
         maximumY = Math.min(
@@ -182,16 +199,23 @@ export function homeCallLayout(
     // This avoids both a tiny action and a shrink when the controls expand.
     button = Math.min(
       button,
-      homeCallLayout(200, height, hasSelector, selectorWidth, {
-        ...footer,
-        time: footer.regularTime ?? footer.time,
-      }).button,
+      homeCallLayout(
+        200,
+        height,
+        hasSelector,
+        selectorWidth,
+        {
+          ...footer,
+          time: footer.regularTime ?? footer.time,
+        },
+        named,
+      ).button,
     );
   }
   const visualHeight = Math.min(
     button * 1.44,
     height - 2 * padding,
-    hasSelector
+    hasSelector && !named
       ? Infinity
       : 2 *
           Math.min(
