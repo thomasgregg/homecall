@@ -123,6 +123,7 @@ export function homeCallLayout(
     ),
   );
   let centerY = height / 2;
+  let nameBounds;
   if (!hasSelector || (named && compact)) {
     // Find the largest action which clears the top, caption and footer controls.
     // Reserve the same controls in every state so starting or discarding cannot jump.
@@ -153,16 +154,6 @@ export function homeCallLayout(
         );
       }
       let maximumY = height - padding - borderY - radius;
-      if (showLabel)
-        maximumY = Math.min(
-          maximumY,
-          height -
-            footerBottom -
-            borderY -
-            captionInset -
-            Math.max(8.5, captionGap) -
-            radius,
-        );
       for (const [controlWidth, controlHeight] of [
         [controlWidths.discard, discardHeight],
         [controlWidths.time, timerHeight],
@@ -181,11 +172,23 @@ export function homeCallLayout(
               Math.sqrt((radius + clearance) ** 2 - distanceX ** 2),
           );
       }
+      const controlLimit = maximumY;
+      if (showLabel)
+        maximumY = Math.min(
+          maximumY,
+          height -
+            footerBottom -
+            borderY -
+            captionInset -
+            Math.max(8.5, captionGap) -
+            radius,
+        );
       if (
         minimumY <= maximumY &&
         (showLabel || (minimumY <= height / 2 && maximumY >= height / 2))
       ) {
         button = candidate;
+        if (named) nameBounds = { minimumY, controlLimit };
         centerY = showLabel
           ? Math.max(minimumY, Math.min(height / 2, maximumY))
           : height / 2;
@@ -212,6 +215,25 @@ export function homeCallLayout(
       ).button,
     );
   }
+  // The name is centered in a control row, whose touch area is taller
+  // than the text. Balance the visible group without moving the controls.
+  let nameOffset = 0;
+  if (nameBounds) {
+    const top = centerY - button * 0.59;
+    const belowNameCenter =
+      footerBottom + (footer.borderY ?? 1) + discardHeight / 2;
+    const bottom = belowNameCenter - (footer.nameCap || 10) / 2;
+    const roomBelow = (discardHeight - (footer.nameLineHeight || 20)) / 2;
+    nameOffset = Math.max(
+      nameBounds.minimumY - centerY,
+      Math.min(
+        (bottom - top) / 2,
+        nameBounds.controlLimit - centerY,
+        Math.max(0, roomBelow),
+      ),
+    );
+    centerY += nameOffset;
+  }
   const visualHeight = Math.min(
     button * 1.44,
     height - 2 * padding,
@@ -236,6 +258,7 @@ export function homeCallLayout(
     labelSpace,
     button,
     centerY,
+    nameOffset,
     visualHeight,
     icon: Math.round(button * 0.56),
   };

@@ -1,1 +1,1 @@
-Optional names for HomeCall cards (beta 1)
+Balance the spacing above the microphone and below the card name (beta 2)

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.14.0-beta.2
+
+- Balance the space above the microphone ring and below the name on stacked HomeCall cards, especially in the two-row layout. The microphone stays the same size and the recording controls stay in place.
+- One-row cards and cards without a name keep their existing layout. To label a card, open **Appearance → Name** in the card editor.
+
 ## 1.14.0-beta.1
 
 - Give each HomeCall card an optional **Name** under **Appearance**. On a one-row card it appears beside the microphone. On taller cards it appears below. Leave it empty to keep the original layout. Thanks to @richtj999 for [the suggestion](https://github.com/thomasgregg/homecall/issues/31).

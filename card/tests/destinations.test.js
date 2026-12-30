@@ -195,7 +195,11 @@ test("unnamed cards keep their layout and tall named cards reserve a label", () 
         assert.equal(named.showLabel, true);
         assert.ok(named.centerY - named.button * 0.59 >= 0);
         const footerY =
-          height - named.footerBottom - 1 - (width < 200 ? 16 : 22);
+          height -
+          named.footerBottom -
+          1 -
+          (width < 200 ? 16 : 22) +
+          named.nameOffset;
         assert.ok(
           named.centerY + named.button * 0.59 <= footerY - 11,
           width + " × " + height,
@@ -256,4 +260,41 @@ test("editing only the label keeps a narrowed selection even if YAML keys move",
   assert.equal(card._view, view);
   assert.equal(card._name, "Kitchen");
   assert.deepEqual([...card._selection], [Kitchen]);
+});
+
+test("the microphone ring and name share the available vertical space", () => {
+  for (const w of [184, 200, 215, 246, 376]) {
+    const narrow = w < 200;
+    for (const h of [120, 184, 248, 312]) {
+      const compact = w < 280 || h < 240;
+      for (const cap of [9, 10, 11]) {
+        const layout = homeCallLayout(
+          w,
+          h,
+          false,
+          0,
+          {
+            discard: narrow ? 32 : compact ? 44 : 104,
+            time: narrow ? 58 : 65,
+            regularTime: 65,
+            nameLineHeight: 22,
+            nameCap: cap,
+          },
+          true,
+        );
+        const top = layout.centerY - layout.button * 0.59;
+        const bottom =
+          layout.footerBottom +
+          1 +
+          (narrow ? 16 : 22) -
+          layout.nameOffset -
+          cap / 2;
+        assert.ok(
+          Math.abs(top - bottom) < 1,
+          JSON.stringify({ w, h, cap, top, bottom }),
+        );
+        if (h === 120 && w >= 200) assert.equal(layout.button, 47);
+      }
+    }
+  }
 });

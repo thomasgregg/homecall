@@ -2106,6 +2106,7 @@ for (const picker of [false, true]) {
           [160, 56],
           [184, 56],
           [184, 120],
+          [215, 120],
           [184, 184],
           [246, 184],
           [376, 248],
@@ -2124,7 +2125,7 @@ for (const picker of [false, true]) {
             c.setConfig({ ...c.config, name });
             c._applyLayout();
             const card = box("ha-card");
-            let x;
+            let x, y;
             for (const phase of [
               "ready",
               "starting",
@@ -2138,8 +2139,10 @@ for (const picker of [false, true]) {
               c._button(phase === "recording" ? "Senden" : "Mikrofon starten");
               const id = [w, h, i, phase].join("/");
               const mic = box(".main");
-              if (x === undefined) x = mic.left;
-              if (Math.abs(x - mic.left) > 0.5) errors.push([id, "mic moved"]);
+              x ??= mic.left;
+              y ??= mic.top;
+              if (Math.abs(x - mic.left) > 0.5 || Math.abs(y - mic.top) > 0.5)
+                errors.push([id, "mic moved"]);
               if (phase === "ready" && q(".card-name").hidden)
                 errors.push([id, "missing name"]);
               if (
@@ -2198,3 +2201,58 @@ for (const picker of [false, true]) {
     },
   );
 }
+
+test("a named two-row card balances the visible ring and label across resize and recording", async ({
+  page,
+}) => {
+  await fixture(page, 215, 120);
+  const card = page.locator("homecall-card");
+  const results = await card.evaluate((c) => {
+    const q = (sel) => c.shadowRoot.querySelector(sel);
+    const box = (sel) => q(sel).getBoundingClientRect();
+    c.setConfig({ ...c.config, name: "test" });
+    const samples = [];
+    for (const [width, height] of [
+      [215, 120],
+      [246, 184],
+      [184, 120],
+      [215, 56],
+      [215, 120],
+    ]) {
+      c.style.width = width + "px";
+      c.style.height = height + "px";
+      c._applyLayout();
+      for (const phase of ["ready", "recording", "recorded", "ready"]) {
+        c._phase = phase;
+        c._syncPhase();
+        const card = box("ha-card"),
+          halo = box(".halo");
+        const label = box(".card-name span");
+        const top = halo.top - card.top;
+        const bottom = card.bottom - (label.top + label.height / 2 + 5);
+        samples.push({
+          width,
+          height,
+          phase,
+          top,
+          bottom,
+          labelVisible: label.height > 0,
+          diameter: box(".main").width,
+        });
+      }
+    }
+    return samples;
+  });
+  for (const sample of results) {
+    const { width, height, phase, top, bottom, labelVisible, diameter } =
+      sample;
+    const id = JSON.stringify(sample);
+    if (height === 56) {
+      expect(top, id).toBeCloseTo((height - 1.18 * diameter) / 2, 0);
+      continue;
+    }
+    if (phase === "ready") expect(labelVisible, id).toBe(true);
+    if (labelVisible) expect(Math.abs(top - bottom), id).toBeLessThanOrEqual(2);
+    if (width === 215 && height === 120) expect(diameter, id).toBe(47);
+  }
+});

@@ -1,4 +1,4 @@
-/*! HomeCall Card v1.14.0-beta.1 | MIT License | github.com/thomasgregg/homecall */
+/*! HomeCall Card v1.14.0-beta.2 | MIT License | github.com/thomasgregg/homecall */
 (() => {
   // src/layout.js
   function homeCallLayout(width, height, hasSelector = true, selectorWidth = 100, footerWidths = null, named = false) {
@@ -88,6 +88,7 @@
       )
     );
     let centerY = height / 2;
+    let nameBounds;
     if (!hasSelector || named && compact) {
       const borderY = footer.borderY ?? 1, clearance = showLabel ? 8.5 : 8;
       const maximum = Math.floor(
@@ -110,11 +111,6 @@
           );
         }
         let maximumY = height - padding - borderY - radius;
-        if (showLabel)
-          maximumY = Math.min(
-            maximumY,
-            height - footerBottom - borderY - captionInset - Math.max(8.5, captionGap) - radius
-          );
         for (const [controlWidth, controlHeight] of [
           [controlWidths.discard, discardHeight],
           [controlWidths.time, timerHeight]
@@ -129,8 +125,15 @@
               height - footerBottom - borderY - controlHeight - Math.sqrt((radius + clearance) ** 2 - distanceX ** 2)
             );
         }
+        const controlLimit = maximumY;
+        if (showLabel)
+          maximumY = Math.min(
+            maximumY,
+            height - footerBottom - borderY - captionInset - Math.max(8.5, captionGap) - radius
+          );
         if (minimumY <= maximumY && (showLabel || minimumY <= height / 2 && maximumY >= height / 2)) {
           button = candidate;
+          if (named) nameBounds = { minimumY, controlLimit };
           centerY = showLabel ? Math.max(minimumY, Math.min(height / 2, maximumY)) : height / 2;
           break;
         }
@@ -151,6 +154,22 @@
           named
         ).button
       );
+    }
+    let nameOffset = 0;
+    if (nameBounds) {
+      const top = centerY - button * 0.59;
+      const belowNameCenter = footerBottom + (footer.borderY ?? 1) + discardHeight / 2;
+      const bottom = belowNameCenter - (footer.nameCap || 10) / 2;
+      const roomBelow = (discardHeight - (footer.nameLineHeight || 20)) / 2;
+      nameOffset = Math.max(
+        nameBounds.minimumY - centerY,
+        Math.min(
+          (bottom - top) / 2,
+          nameBounds.controlLimit - centerY,
+          Math.max(0, roomBelow)
+        )
+      );
+      centerY += nameOffset;
     }
     const visualHeight = Math.min(
       button * 1.44,
@@ -173,6 +192,7 @@
       labelSpace,
       button,
       centerY,
+      nameOffset,
       visualHeight,
       icon: Math.round(button * 0.56)
     };
@@ -655,7 +675,7 @@ ha-card[data-phase="starting"] .halo{opacity:.08}ha-card[data-phase="recording"]
 .main{pointer-events:auto;--ha-button-height:var(--homecall-button-size);--ha-button-border-radius:50%;--ha-button-box-shadow:none;flex:none}.main::part(base){width:var(--homecall-button-size);padding:0}.main::part(label){display:flex;align-items:center;justify-content:center}.main::part(spinner){font-size:var(--homecall-icon-size)}.main ha-icon{--mdc-icon-size:var(--homecall-icon-size)}.main[data-kind="send-outline"] ha-icon{--mdc-icon-size:calc(var(--homecall-icon-size)*.75)}.action-label{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:var(--ha-font-size-m);font-weight:var(--ha-font-weight-medium,500);line-height:var(--ha-line-height-condensed,1.2);max-width:var(--homecall-label-space);text-align:center;color:var(--primary-text-color);white-space:normal;flex:none}
 ha-card[data-edge-footer="true"] .info{bottom:8px;inset-inline:8px}ha-card[data-edge-footer="true"] .time{padding-inline-end:0}
 ha-card[data-narrow="true"] .info{height:32px;min-height:32px;align-items:flex-end}ha-card[data-narrow="true"] .time{font-size:var(--ha-font-size-s,12px);line-height:var(--ha-line-height-normal,1.6);gap:6px}
-.card-name{position:absolute;inset-inline:0;margin-inline:auto;align-self:center;text-align:center;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--primary-text-color);pointer-events:auto}
+.card-name{position:absolute;transform:translateY(var(--homecall-name-offset,0px));inset-inline:0;margin-inline:auto;align-self:center;text-align:center;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--primary-text-color);pointer-events:auto}
 .card-name:not(:defined){font-size:var(--ha-font-size-m);font-weight:var(--ha-font-weight-medium,500)}
 .card-name span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
@@ -880,6 +900,14 @@ ha-card[data-short="true"][data-named] .discard:not([hidden]),ha-card[data-short
         ),
         borderY: parseFloat(border.borderBottomWidth) || 0
       };
+      if (this._name && !initial.short) {
+        const style = getComputedStyle(
+          this._view.querySelector(".card-name span")
+        );
+        canvas.font = style.fontWeight + " " + style.fontSize + " " + style.fontFamily;
+        footerWidths.nameCap = canvas.measureText("H").actualBoundingBoxAscent;
+        footerWidths.nameLineHeight = parseFloat(style.lineHeight);
+      }
       delete this._view.dataset.measuring;
       const layout = homeCallLayout(
         width,
@@ -908,6 +936,10 @@ ha-card[data-short="true"][data-named] .discard:not([hidden]),ha-card[data-short
       this._view.style.setProperty(
         "--homecall-action-offset",
         layout.centerY - height / 2 + "px"
+      );
+      this._view.style.setProperty(
+        "--homecall-name-offset",
+        (layout.nameOffset ?? 0) + "px"
       );
       this._view.style.setProperty(
         "--homecall-visual-height",
@@ -1182,7 +1214,7 @@ ha-card[data-short="true"][data-named] .discard:not([hidden]),ha-card[data-short
       this._recordingTargets = [...this._selection];
       this._recordingSkippedTargets = [...this._skippedTargets || []];
       this._diagnostics = {
-        card_version: false ? "development" : "1.14.0-beta.1",
+        card_version: false ? "development" : "1.14.0-beta.2",
         browser_timings_ms: {}
       };
       const tapped = performance.now();

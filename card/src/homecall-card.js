@@ -603,7 +603,7 @@ ha-card[data-phase="starting"] .halo{opacity:.08}ha-card[data-phase="recording"]
 .main{pointer-events:auto;--ha-button-height:var(--homecall-button-size);--ha-button-border-radius:50%;--ha-button-box-shadow:none;flex:none}.main::part(base){width:var(--homecall-button-size);padding:0}.main::part(label){display:flex;align-items:center;justify-content:center}.main::part(spinner){font-size:var(--homecall-icon-size)}.main ha-icon{--mdc-icon-size:var(--homecall-icon-size)}.main[data-kind="send-outline"] ha-icon{--mdc-icon-size:calc(var(--homecall-icon-size)*.75)}.action-label{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:var(--ha-font-size-m);font-weight:var(--ha-font-weight-medium,500);line-height:var(--ha-line-height-condensed,1.2);max-width:var(--homecall-label-space);text-align:center;color:var(--primary-text-color);white-space:normal;flex:none}
 ha-card[data-edge-footer="true"] .info{bottom:8px;inset-inline:8px}ha-card[data-edge-footer="true"] .time{padding-inline-end:0}
 ha-card[data-narrow="true"] .info{height:32px;min-height:32px;align-items:flex-end}ha-card[data-narrow="true"] .time{font-size:var(--ha-font-size-s,12px);line-height:var(--ha-line-height-normal,1.6);gap:6px}
-.card-name{position:absolute;inset-inline:0;margin-inline:auto;align-self:center;text-align:center;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--primary-text-color);pointer-events:auto}
+.card-name{position:absolute;transform:translateY(var(--homecall-name-offset,0px));inset-inline:0;margin-inline:auto;align-self:center;text-align:center;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--primary-text-color);pointer-events:auto}
 .card-name:not(:defined){font-size:var(--ha-font-size-m);font-weight:var(--ha-font-weight-medium,500)}
 .card-name span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
@@ -850,6 +850,16 @@ ha-card[data-short="true"][data-named] .discard:not([hidden]),ha-card[data-short
       ),
       borderY: parseFloat(border.borderBottomWidth) || 0,
     };
+    if (this._name && !initial.short) {
+      // Use the native type scale, independent of the label's actual letters.
+      const style = getComputedStyle(
+        this._view.querySelector(".card-name span"),
+      );
+      canvas.font =
+        style.fontWeight + " " + style.fontSize + " " + style.fontFamily;
+      footerWidths.nameCap = canvas.measureText("H").actualBoundingBoxAscent;
+      footerWidths.nameLineHeight = parseFloat(style.lineHeight);
+    }
     delete this._view.dataset.measuring;
     const layout = homeCallLayout(
       width,
@@ -878,6 +888,10 @@ ha-card[data-short="true"][data-named] .discard:not([hidden]),ha-card[data-short
     this._view.style.setProperty(
       "--homecall-action-offset",
       layout.centerY - height / 2 + "px",
+    );
+    this._view.style.setProperty(
+      "--homecall-name-offset",
+      (layout.nameOffset ?? 0) + "px",
     );
     this._view.style.setProperty(
       "--homecall-visual-height",
