@@ -2095,7 +2095,7 @@ for (const picker of [false, true]) {
       );
       const errors = await card.evaluate((c) => {
         const errors = [];
-        const q = (sel) => c._view.querySelector(sel);
+        const q = (sel) => c.shadowRoot.querySelector(sel);
         const box = (sel) => q(sel).getBoundingClientRect();
         const names = [
           "Outside",
