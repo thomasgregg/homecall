@@ -12,7 +12,7 @@ const script = await readFile(
 
 async function fixture(page, width, height, config, direction = "ltr") {
   await page.setContent(
-    `<style>body{--primary-color:#009ac0;--error-color:#db4437;--primary-text-color:#222;--secondary-text-color:#666;--ha-font-size-s:12px;--ha-font-size-m:14px;--ha-font-size-l:16px;--ha-line-height-normal:1.5;--ha-line-height-condensed:1.2;--ha-border-radius-md:8px;--ha-border-radius-lg:12px;--ha-space-2:8px;--primary-font-family:Arial,sans-serif;font:14px Arial}homecall-card{display:block;width:${width}px;${height === "auto" ? "" : `height:${height}px`}}</style><main dir="${direction}"></main>`,
+    `<!doctype html><style>body{--primary-color:#009ac0;--error-color:#db4437;--primary-text-color:#222;--secondary-text-color:#666;--ha-font-size-s:12px;--ha-font-size-m:14px;--ha-font-size-l:16px;--ha-line-height-normal:1.5;--ha-line-height-condensed:1.2;--ha-border-radius-md:8px;--ha-border-radius-lg:12px;--ha-space-2:8px;--primary-font-family:Arial,sans-serif;font:14px Arial}homecall-card{display:block;width:${width}px;${height === "auto" ? "" : `height:${height}px`}}</style><main dir="${direction}"></main>`,
   );
   await page.evaluate(registerHomeAssistantFixtures);
   await page.addScriptTag({ content: script });
@@ -180,15 +180,25 @@ test("theme font changes and live resizes are reflected without shrinking", asyn
 test("auto height expands for the name and removed name restores the original size", async ({
   page,
 }) => {
-  await fixture(page, 372, "auto", { name: "Outside" });
-  await expect
-    .poll(async () => (await geometry(page)).card.height)
-    .toBeGreaterThanOrEqual(120);
+  await fixture(page, 372, "auto", {});
+  // Match Home Assistant's standards-mode Sections wrapper, whose parent
+  // has an intrinsic (auto) height. Quirks-mode percentage heights resolve
+  // against the viewport instead and do not represent this layout.
+  expect(await page.evaluate(() => document.compatMode)).toBe("CSS1Compat");
+  await expect.poll(async () => (await geometry(page)).card.height).toBe(56);
+  await page
+    .locator("homecall-card")
+    .evaluate((card) => card.setConfig({ name: "Outside" }));
+  await expect.poll(async () => (await geometry(page)).card.height).toBe(120);
   await page
     .locator("homecall-card")
     .evaluate((card) => card.setConfig({ name: " " }));
   await expect(page.locator("homecall-card .card-name")).toBeHidden();
   await expect.poll(async () => (await geometry(page)).card.height).toBe(56);
+  await page
+    .locator("homecall-card")
+    .evaluate((card) => card.setConfig({ name: "Outside again" }));
+  await expect.poll(async () => (await geometry(page)).card.height).toBe(120);
 });
 
 for (const [width, height] of [
