@@ -1,4 +1,4 @@
-![HomeCall. Your voice. Every room. A blue microphone connects to speakers throughout the house.](https://raw.githubusercontent.com/thomasgregg/homecall/de2db8d8ef2ce356eb811b3c9351bd7ba812bfec/docs/assets/homecall-hero.webp)
+![HomeCall. Your voice. Every room. A microphone records a message, then light travels to speakers upstairs and downstairs.](https://raw.githubusercontent.com/thomasgregg/homecall/cad36c115ef9435a81af8bef744e2a828dbd75de/docs/assets/homecall-hero.webp)
 
 [![Latest stable release](https://img.shields.io/github/v/release/thomasgregg/homecall?display_name=tag&sort=semver)](https://github.com/thomasgregg/homecall/releases/latest)
 [![Tests](https://github.com/thomasgregg/homecall/actions/workflows/ci.yml/badge.svg)](https://github.com/thomasgregg/homecall/actions/workflows/ci.yml)
