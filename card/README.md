@@ -1,8 +1,8 @@
 # HomeCall Card source
 
-HomeCall Card is bundled with the HomeCall integration from version 1.9.0. Its user guide, screenshots, configuration options and sizing examples live in the [main README's Dashboard card section](https://github.com/thomasgregg/homecall#dashboard-card). That link opens the repository README rather than GitHub's file viewer.
+HomeCall Card has shipped with the HomeCall integration since version 1.9.0. See the [dashboard card guide](docs/configuration.md) for setup, screenshots, sizing and YAML examples.
 
-Install and update **HomeCall**. There is no separate card installation or release. For existing standalone installations, follow the [migration guide](../docs/card-migration.md). The card and integration share the version in `custom_components/homecall/manifest.json`.
+Install and update **HomeCall**. There is no separate card installation or release. The card and integration share the version in `custom_components/homecall/manifest.json`.
 
 ## Source and build
 
@@ -11,7 +11,7 @@ Install and update **HomeCall**. There is no separate card installation or relea
 - `scripts/build.mjs`: build into `custom_components/homecall/frontend/homecall-card.js` in the integration repository.
 - `tests/`: unit, geometry, distribution and browser checks.
 
-The integration serves the bundle at `/homecall-assets/homecall-card.js` and registers it for UI-managed dashboard resources. YAML-managed resources use the documented module entry in the migration guide.
+The integration serves the bundle at `/homecall-assets/homecall-card.js` and registers it for UI-managed dashboard resources. For YAML-managed resources, register the same URL as a JavaScript module.
 
 ## Development
 

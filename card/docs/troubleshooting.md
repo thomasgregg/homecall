@@ -1,18 +1,34 @@
 # Troubleshooting
 
+## Card names and sizing
+
+- **No Name field under Appearance?** Update the bundled HomeCall integration to a version with card names, restart Home Assistant and refresh the dashboard. See [refreshing an older layout](#an-older-or-smaller-layout-remains-visible) if the old editor persists.
+- **The label appears twice.** If you added a label with `card_mod`, remove only the label rule, such as the `ha-card::after` rule that inserts the room name. Keep any unrelated styles.
+- **The wrong room receives announcements.** Open **Default recipients → Custom selection** and check the speakers. Renaming or duplicating a card does not change its recipients.
+- **The card is too short.** In **Layout**, enable **Fit height to content** or set at least two rows for a named card. In YAML, check for `rows: 1` under `grid_options`.
+- **The label ends in an ellipsis or the microphone stops growing.** Try a wider card. A shorter name also helps on small screens. [Compare the layouts](configuration.md#sections-sizing).
+
 ## An older or smaller layout remains visible
 
-Check all open dashboard tabs. A tab keeps the JavaScript class it loaded until it refreshes; toggling configuration does not reload the resource. Update HomeCall and restart HA, then refresh each tab. The integration updates the content-versioned URL for UI-managed resources automatically. For YAML-managed resources, keep the versionless bundled URL from the [migration guide](../../docs/card-migration.md). Remove obsolete HomeCall resource URLs; if duplicate migrated entries remain, they should resolve to the same bundled URL.
+Check all open dashboard tabs. A tab keeps the JavaScript class it loaded until it refreshes; toggling configuration does not reload the resource. Update HomeCall and restart HA, then refresh each tab. The integration updates the content-versioned URL for UI-managed resources automatically. For YAML-managed resources, use `/homecall-assets/homecall-card.js` without a version suffix.
 
 Judge geometry outside the editor: the preview and dashboard edit handles change available width. Hiding the picker cannot remove the need for recording footer clearance, so the size increase may be small.
 
 ## Missing card or custom element error
 
-Confirm `homecall-card.js` is registered as a JavaScript **module**, the resource URL loads successfully, and the YAML type is `custom:homecall-card`. Install or update HomeCall, which includes both the backend routes and card. See the [migration guide](../../docs/card-migration.md) for old resource URLs and YAML-managed resources.
+Confirm `homecall-card.js` is registered as a JavaScript **module**, the resource URL loads successfully, and the YAML type is `custom:homecall-card`. Install or update HomeCall, which includes both the backend routes and card.
 
 ## Microphone access fails
 
-Use HTTPS, allow microphone access for this HA origin, check the OS input device, and verify another app has not blocked capture. Start with a current Chromium or Safari/WebKit browser. Browser permission errors appear in the card status.
+HomeCall records through the dashboard. Open it at an address beginning with `https://` and allow microphone access for that site or app.
+
+- **Home Assistant Link.** If remote access is enabled, open your [Nabu Casa HTTPS address](https://www.home-assistant.io/docs/configuration/remote/) in a browser and try the microphone there.
+- **Local access.** A local HTTPS address with a certificate your device trusts also works. Local speakers can still fetch audio over HTTP. You do not need a public address just to record.
+- **Companion App.** If recording works away from home but fails on Wi-Fi, check the [internal and external addresses](https://companion.home-assistant.io/docs/troubleshooting/networking/) for your server. The app may switch to a local HTTP address at home. Try the HTTPS address in your browser to confirm.
+
+Recent Companion App versions support [two-way camera audio](https://www.home-assistant.io/integrations/camera/) over local HTTP. That feature streams the microphone to a camera. HomeCall uses the dashboard’s audio recorder, which still needs a secure connection.
+
+If the dashboard is already on HTTPS, check the microphone permissions in the operating system and the browser or app. Confirm that the correct input device is selected.
 
 The AudioWorklet module is supplied by the integration. If the card cannot load the recorder, update HomeCall, restart HA and refresh the dashboard. Recording readiness follows the first input samples, not a fixed delay.
 
