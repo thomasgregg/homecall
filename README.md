@@ -1,14 +1,8 @@
-![HomeCall — Your voice. Every room.](https://raw.githubusercontent.com/thomasgregg/homecall/main/docs/assets/hero-compact.png)
+![HomeCall. Your voice. Every room. A blue microphone connects to speakers throughout the house.](https://raw.githubusercontent.com/thomasgregg/homecall/5ee0f35f2d614b1ef166a434ce79a9dad9e2982b/docs/assets/homecall-hero.webp)
 
 [![Tests](https://github.com/thomasgregg/homecall/actions/workflows/ci.yml/badge.svg)](https://github.com/thomasgregg/homecall/actions/workflows/ci.yml) [![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![Open HomeCall in Home Assistant Marketplace](https://img.shields.io/badge/Home%20Assistant-Marketplace-41BDF5?style=flat)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=thomasgregg&repository=homecall&category=integration)
 
-**Your voice. Every room.**
-
-Call everyone to dinner, send a quick reminder, or announce that guests have arrived, all in your own voice. Record a message from your Home Assistant dashboard. Choose speakers as you go, or [give each room its own card](#one-card-per-room).
-
-Install **HomeCall** to get the integration and dashboard card together.
-
-![HomeCall Card recording a message alongside the HomeCall integration settings](docs/assets/intro-screenshots.png)
+**HomeCall** is a Home Assistant integration for sending voice announcements to your speakers. Record “Dinner’s ready” once and play it in the kitchen, upstairs or throughout the house.
 
 ## Contents
 
@@ -19,12 +13,8 @@ Install **HomeCall** to get the integration and dashboard card together.
 - [Before you start](#before-you-start)
 - [Install](#install)
   - [Marketplace](#marketplace)
-  - [HACS](#hacs)
   - [Manual installation](#manual)
-- [Use](#use)
 - [Dashboard card](#dashboard-card)
-  - [One card per room](#one-card-per-room)
-  - [Card sizing](#card-sizing)
 - [How it works](#how-it-works)
 - [Documentation](#documentation)
 - [Development](#development)
@@ -40,13 +30,9 @@ Install **HomeCall** to get the integration and dashboard card together.
 
 ## Screenshots
 
-Overview and expanded DLNA speaker options in the HomeCall integration.
+Choose which speakers appear on your dashboard and test them from HomeCall’s integration settings.
 
 [![HomeCall settings overview and expanded DLNA speaker options](docs/assets/ui-configuration.svg)](docs/assets/ui-configuration.svg)
-
-The bundled [HomeCall Card](#card-screenshots) provides the recording interface, with a live waveform, countdown, and speaker picker.
-
-[![HomeCall Card recording a real microphone waveform with speaker selection enabled](docs/assets/ui-card-recording.png)](#card-screenshots)
 
 ## Speaker compatibility
 
@@ -168,25 +154,11 @@ For Voice Satellite, set up the [Voice Satellite integration](https://github.com
 
 ## Install
 
-From **HomeCall 1.9.0**, the dashboard card ships with the integration. Update HomeCall, restart Home Assistant, then refresh every dashboard tab or reset the Companion app's frontend cache. Existing users should follow the [bundled-card migration guide](docs/card-migration.md).
-
 ### Marketplace
 
-On Home Assistant 2026.11 and later, open **Settings → Marketplace**, search for **HomeCall**, and select **Install**. Existing HACS installs migrate to Marketplace when Home Assistant starts after the upgrade. Then [complete setup](#complete-setup). [Home Assistant Marketplace documentation](https://www.home-assistant.io/integrations/marketplace/)
+On Home Assistant 2026.11 or later, open **Settings → Marketplace** and search for **HomeCall**. Choose the integration, select **Install**, review the version and confirm. The dashboard card is included. Then [complete setup](#complete-setup).
 
-### HACS
-
-[![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=thomasgregg&repository=homecall&category=integration)
-
-On Home Assistant 2026.9 or 2026.10 with HACS installed, open **HACS**, search for **HomeCall**, and select **Download**. Then [complete setup](#complete-setup).
-
-#### Fallback: custom repository
-
-If HomeCall does not appear in your HACS catalog:
-
-1. In HACS, open **Custom repositories** from the menu.
-2. Add `https://github.com/thomasgregg/homecall` with type **Integration**.
-3. Search for **HomeCall**, download it, then [complete setup](#complete-setup).
+[Open HomeCall in Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=thomasgregg&repository=homecall&category=integration)
 
 ### Manual
 
@@ -197,119 +169,15 @@ Download `homecall.zip` from the [latest release](https://github.com/thomasgregg
 1. Restart Home Assistant.
 2. Open **Settings → Devices & services → Add integration → HomeCall** if setup has not already opened.
 3. Choose **Alexa speakers**, **DLNA speakers**, **Music Assistant**, **Google Cast speakers**, **EchoMuse speakers** or **Voice Satellite speakers**. For Alexa, configure the public HTTPS address and speaker selection. For direct Sonos without Alexa, finish local-only setup through **DLNA speakers**, then add your devices under **Configure → Sonos speakers**. For DLNA, open **Configure → DLNA speakers → Available speakers**, press **Test** beside an online speaker, then confirm **Yes, add speaker** if you heard it.
-4. Refresh the dashboard and add **HomeCall** from the card picker. HomeCall registers UI-managed dashboard resources automatically. For YAML-managed resources, follow the [migration guide](docs/card-migration.md).
-
-## Use
-
-Add HomeCall Card to your dashboard. Tap the microphone to record. The timer counts down from **1:00** and the recording ring fills clockwise. At **0:00**, recording stops and the outlined Send icon appears; nothing is sent automatically. Tap **Send** to announce to the selected speakers, or send earlier while recording. **Discard** stops recording and clears the local audio. Configure speakers shown in the card and the delivery address from the integration's settings page.
-
-An accepted request means the target’s Home Assistant service call completed successfully. An audio-fetch receipt means a client fetched the temporary audio URL. Neither receipt proves a speaker audibly played the message.
+4. Refresh your dashboard and [add the HomeCall card](card/docs/configuration.md#getting-started).
 
 ## Dashboard card
 
-HomeCall includes its recording card. Install or update **HomeCall**, restart Home Assistant, and refresh the dashboard. UI-managed resources register automatically. Keep existing `type: custom:homecall-card` configurations; do not install the legacy HACS dashboard repository. See the [migration guide](docs/card-migration.md) for existing separate installations and YAML-managed resources.
+HomeCall includes a dashboard card for recording voice announcements. Choose speakers before each message or give each room its own microphone. Set the name and speakers in Home Assistant’s visual editor. No YAML or custom CSS required.
 
-Use Home Assistant **2026.9 or newer** and open the dashboard through a trusted **HTTPS** address with microphone permission. Ordinary HTTP LAN addresses cannot capture microphone audio. Local speaker delivery can still use HTTP; a public HTTPS delivery address is required only for Alexa.
+[![HomeCall cards for Kitchen, Living room and Outside](card/docs/assets/ui-rooms.png)](card/docs/configuration.md#one-card-per-room)
 
-### One card per room
-
-Put **Kitchen**, **Living room** and **Outside** side by side. Each card can send to one speaker or a group. The name stays below the microphone while you record.
-
-![Three HomeCall cards labeled Kitchen, Living room and Outside](card/docs/assets/ui-rooms.png)
-
-In the card editor, choose **Default recipients → Custom selection** and select the speakers for that room. Under **Appearance**, fill in **Name (optional)** and turn off **Show speaker selection**. Save the card. No YAML or custom CSS required.
-
-The name is a label. The speakers you select under **Default recipients** receive the message when the picker is off. If you prefer to choose rooms each time, leave the speaker picker on and give the card a name like **Intercom**.
-
-[See the visual editor and YAML examples](card/docs/configuration.md#one-card-per-room)
-
-### Card screenshots
-
-You can also leave the name blank. These cards show the original layout before and during recording.
-
-![An unnamed HomeCall card ready to record and recording a message](card/docs/assets/ui-states.png)
-
-![A compact HomeCall card and a card with the speaker picker open](card/docs/assets/ui-layouts.png)
-
-### Recording and delivery
-
-1. Choose speakers, if the picker is visible.
-2. Tap the blue microphone and allow browser microphone access.
-3. A spinner immediately replaces the microphone while it prepares. Speak when the red microphone, recording dot, and ring appear. The timer starts when the first microphone samples arrive. Unnamed cards show **Speak now** when space permits. The outer ring fills clockwise while the timer counts down from **1:00**.
-4. Tap **Send**, or use **Discard** to start again.
-
-At **0:00**, recording stops automatically and the button switches to a smaller outlined Send icon. It never sends automatically. Press **Send** or **Discard**. Unnamed cards can also show “Limit reached - ready to send.” Named cards keep their label instead. After a fully accepted send, the card returns to ready after five seconds and preserves speaker selection. Partial failures stay visible for review. An audio-fetch receipt confirms retrieval, not audible playback.
-
-Unavailable or missing default recipients produce an amber warning, even with diagnostics off. The card sends the recording to the available speakers. Open the warning for details: before sending, it lists the speakers that will be skipped; afterward, it shows how many accepted the announcement and which were skipped. Partial delivery keeps the microphone action: one tap starts a fresh recording. It never resends the previous audio. A failed send shows **Retry**. Warnings and errors stay until you act on them; opened details close when clicking outside or pressing Escape.
-
-The speaker picker uses Home Assistant's native list controls. Each row shows the speaker's Home Assistant name, with its area and availability below it. Two speakers named **Sonos** can appear with **Kitchen** and **Living room** on their second lines. If the name and area are still the same, HomeCall also shows the entity ID. To give two speakers in one room distinct names, rename them in Home Assistant. The card editor and HomeCall speaker settings show the same name and area details.
-
-The speaker picker also identifies the integration when the speaker name doesn't already identify it. Choose one route per physical speaker to avoid duplicate announcements. **Select all** chooses the currently available routes and clears the pending skipped-recipient warning. A recovered route is not automatically reselected.
-
-Tapping Send finishes capture and sends directly. There is no local recording-review step; an older saved `preview_before_send` option is ignored.
-
-### Card configuration
-
-| Option                   | Type         | Default                                              | Meaning                                                                                                                                                                    |
-| ------------------------ | ------------ | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `type`                   | string       | Required                                             | `custom:homecall-card`                                                                                                                                                     |
-| `name`                   | string       | unset                                                | Optional label below the microphone. Changing it leaves the recipients unchanged.                                                                          |
-| `show_speaker_selection` | boolean      | `true`                                               | Show the recipient picker                                                                                                                                                  |
-| `default_targets`        | string array | Integration defaults, otherwise all allowed speakers | Initial selection, using allowed Alexa `notify.*_speak` or configured DLNA, Sonos, Music Assistant, Google Cast or EchoMuse `media_player.*` or Voice Satellite `assist_satellite.*` entity IDs; `[]` selects none |
-| `show_diagnostics`       | boolean      | `false`                                              | Optional timing details under Troubleshooting in the editor; delivery warnings and errors remain available when off                                                        |
-| `grid_options`           | object       | 6 columns × 1 row (2 rows with a name)               | Standard Home Assistant sections sizing                                                                                                                                    |
-
-A compact, unnamed card can send to two speakers.
-
-```yaml
-type: custom:homecall-card
-show_speaker_selection: false
-default_targets:
-  - notify.kitchen_speak
-  - notify.living_room_speak
-grid_options:
-  columns: 6
-  rows: 1
-```
-
-For a dedicated room, add a name and replace the example entity ID with a speaker configured in HomeCall.
-
-```yaml
-type: custom:homecall-card
-name: Kitchen
-default_targets:
-  - media_player.kitchen
-show_speaker_selection: false
-```
-
-Defaults never bypass the integration's allowlist. Check the recipients before hiding the picker.
-
-### Card sizing
-
-In a **Sections** dashboard, use **Layout → Fit height to content** to let the height follow the name. If your card is fixed at one row, switch to automatic height or choose at least two rows before adding a name.
-
-| Card | Recommended size | Minimum height with default spacing |
-| --- | --- | --- |
-| Without a name | 6 columns × 1 row | 56 px |
-| With a name | 6 columns × 2 rows | 120 px |
-
-The microphone grows until it runs out of space in either direction. If another row adds empty space, try widening the card. The name keeps the same font size. Long names end in an ellipsis, and hovering reveals the full name.
-
-[Compare two, three and four rows](card/docs/configuration.md#sections-sizing)
-
-### Optional announcement chime
-
-Enable **Play a chime before messages** under **HomeCall → Configure → Announcements**. It is off by default. HomeCall uses its built-in two-tone chime until you choose a file under **Chime sound → Pick media**. Select a local MP3 of up to 10 seconds and 2 MiB from **My media**, then select **Save**. For setup and fallback details, see [Announcement chime configuration](docs/configuration.md#announcement-chime).
-
-**Skip the chime on direct Google Cast speakers** is on by default. Turn it off to include the cue on those direct routes. Music Assistant targets still receive the HomeCall chime, and HomeCall disables Music Assistant's own pre-announcement cue. Native Cast connection sounds may still play.
-
-The card uploads one recording. The integration combines the cue and voice when needed. **Test** follows the saved chime settings and plays a short tone after the cue. Verified routes and hardware limits are listed in [Speaker compatibility](#speaker-compatibility).
-
-### Custom announcement volume
-
-Eligible direct Sonos S2 speakers and standalone Music Assistant players have a **Custom announcement volume** switch under **HomeCall → Configure** in their respective speaker lists. Turning it on reveals a slider for the whole announcement, including the chime. **Test** uses the selected level before you save. For Music Assistant’s required player settings and limits, see the [volume setup guide](docs/configuration.md#music-assistant-volume-setup).
-
-For more detail, see [layout and recording states](card/docs/configuration.md) and [card troubleshooting](card/docs/troubleshooting.md). Developers can find the card source and checks in [card/](card/).
+**[Dashboard card guide →](card/docs/configuration.md)**
 
 ## How it works
 
@@ -367,7 +235,8 @@ Service calls are dispatched concurrently, without synchronized playback or a co
 
 | Guide                                      | Covers                                                                |
 | ------------------------------------------ | --------------------------------------------------------------------- |
-| [Configuration](docs/configuration.md)     | Speaker setup, custom chimes, announcement volume, and playback      |
+| [Configuration](docs/configuration.md) | Speaker setup, [chimes](docs/configuration.md#announcement-chime), [volume](docs/configuration.md#custom-announcement-volume) and playback |
+| [Dashboard card](card/docs/configuration.md) | Recording, room names, speaker selection, sizing and YAML examples |
 | [EchoMuse](docs/echomuse.md)               | ESPHome setup, audio delivery and playback limitations                |
 | [Voice Satellite](docs/voice-satellite.md) | Browser kiosk setup, HTTPS audio address and playback limitations     |
 | [Google Cast / Nest](docs/google-cast.md)  | Cast setup, network requirements, test results and music continuation |

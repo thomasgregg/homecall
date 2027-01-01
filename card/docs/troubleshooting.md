@@ -10,13 +10,13 @@
 
 ## An older or smaller layout remains visible
 
-Check all open dashboard tabs. A tab keeps the JavaScript class it loaded until it refreshes; toggling configuration does not reload the resource. Update HomeCall and restart HA, then refresh each tab. The integration updates the content-versioned URL for UI-managed resources automatically. For YAML-managed resources, keep the versionless bundled URL from the [migration guide](../../docs/card-migration.md). Remove obsolete HomeCall resource URLs; if duplicate migrated entries remain, they should resolve to the same bundled URL.
+Check all open dashboard tabs. A tab keeps the JavaScript class it loaded until it refreshes; toggling configuration does not reload the resource. Update HomeCall and restart HA, then refresh each tab. The integration updates the content-versioned URL for UI-managed resources automatically. For YAML-managed resources, use `/homecall-assets/homecall-card.js` without a version suffix.
 
 Judge geometry outside the editor: the preview and dashboard edit handles change available width. Hiding the picker cannot remove the need for recording footer clearance, so the size increase may be small.
 
 ## Missing card or custom element error
 
-Confirm `homecall-card.js` is registered as a JavaScript **module**, the resource URL loads successfully, and the YAML type is `custom:homecall-card`. Install or update HomeCall, which includes both the backend routes and card. See the [migration guide](../../docs/card-migration.md) for old resource URLs and YAML-managed resources.
+Confirm `homecall-card.js` is registered as a JavaScript **module**, the resource URL loads successfully, and the YAML type is `custom:homecall-card`. Install or update HomeCall, which includes both the backend routes and card.
 
 ## Microphone access fails
 
