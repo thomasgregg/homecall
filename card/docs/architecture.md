@@ -6,6 +6,12 @@
 
 The checked-in bundle is generated; edit source, run `npm run build`, and commit source and bundle together. CI rebuilds and fails if they diverge.
 
+## Card names and layout
+
+`homeCallName` trims and collapses whitespace. A blank name uses the existing unnamed layout. For a nonempty name, `getGridOptions()` recommends six columns and sets both the default and minimum height to two rows. `homeCallNamedLayout` reserves space for the measured label and the widest countdown even when the timer is hidden. The countdown and discard button share the microphone’s vertical center.
+
+When only `name` or `grid_options` changes on a mounted card, `setConfig` updates the existing view in place. Switching between named and unnamed layouts triggers a measurement. Editing the text within a single line leaves the controls in place. A `ResizeObserver` handles changes to the card and label dimensions. The named preview waits for valid dimensions before showing the controls, preventing a briefly oversized microphone during editor updates.
+
 ## Audio lifecycle
 
 The browser captures mono floating-point samples with an AudioWorklet, writes a PCM WAV payload locally, and sends it only when the user taps Send. The integration serves the recorder protocol v1 module at `/homecall-assets/homecall-recorder-worklet.js`. The recorder and card ship in the same integration release. Readiness acknowledges the first input quantum, including silence. Ordered chunks retain those samples, and stop flushes the partial final buffer before acknowledging completion. The processor enforces 60 seconds by sample count. Discard and disconnect stop capture immediately and invalidate asynchronous work using session tokens.
@@ -22,7 +28,7 @@ The backend owns encoding, allowed recipients, and delivery links for Alexa, DLN
 
 1. Unit tests load the source in an isolated JavaScript VM and exercise session cancellation, immediate startup feedback, recorder preparation and cleanup, automatic reset, and selection retention.
 2. Geometry tests cover card sizes, measured footer widths, and 72 popover containment scenarios.
-3. Playwright loads the distributed bundle in Chromium and WebKit with controlled stand-ins for Home Assistant elements. Tests exercise the real mounted custom element and its `setConfig` rebuild, plus full-halo gaps, card-edge insets, and fixed geometry across phases. Browser-window resize tests use a fluid card width and the real ResizeObserver: widening, narrowing, rapid successive changes, the 200px control boundary, and the 172px regression case. They cover English/German and speaker selection on/off during idle, preparation, and recording, using the production countdown renderer. Additional checks cover full-size width and height changes, returning from compact layouts, two-line caption clearance, balanced top/bottom spacing, and the visible speaker/countdown group across one-row widths and states.
+3. Playwright loads the distributed bundle in Chromium and WebKit with controlled stand-ins for Home Assistant elements. Tests exercise the real mounted custom element and both the in-place and full rebuild paths in `setConfig`, plus full-halo gaps, card-edge insets, and fixed geometry across phases. Browser-window resize tests use a fluid card width and the real ResizeObserver: widening, narrowing, rapid successive changes, the 200px control boundary, and the 172px regression case. They cover English/German and speaker selection on/off during idle, preparation, and recording, using the production countdown renderer. Additional checks cover full-size width and height changes, returning from compact layouts, two-line caption clearance, balanced top/bottom spacing, and the visible speaker/countdown group across one-row widths and states.
 4. Hardware acceptance checks use an actual HA instance and devices on the affected playback routes. Native component styling and hardware playback cannot be proven by the stand-in browser fixture.
 
 Playwright retains failure traces locally under `card/test-results/`; the current integration CI reports results in its job logs. The mock fixture never requests the microphone and never contacts Amazon.

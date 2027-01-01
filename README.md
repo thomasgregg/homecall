@@ -4,7 +4,7 @@
 
 **Your voice. Every room.**
 
-Call everyone to dinner, send a quick reminder, or announce that guests have arrived—in your own voice. Record with [HomeCall Card](#dashboard-card) in your Home Assistant dashboard, choose your speakers, and send. The HomeCall integration handles delivery.
+Call everyone to dinner, send a quick reminder, or announce that guests have arrived, all in your own voice. Record a message from your Home Assistant dashboard. Choose speakers as you go, or [give each room its own card](#one-card-per-room).
 
 Install **HomeCall** to get the integration and dashboard card together.
 
@@ -23,6 +23,8 @@ Install **HomeCall** to get the integration and dashboard card together.
   - [Manual installation](#manual)
 - [Use](#use)
 - [Dashboard card](#dashboard-card)
+  - [One card per room](#one-card-per-room)
+  - [Card sizing](#card-sizing)
 - [How it works](#how-it-works)
 - [Documentation](#documentation)
 - [Development](#development)
@@ -209,24 +211,34 @@ HomeCall includes its recording card. Install or update **HomeCall**, restart Ho
 
 Use Home Assistant **2026.9 or newer** and open the dashboard through a trusted **HTTPS** address with microphone permission. Ordinary HTTP LAN addresses cannot capture microphone audio. Local speaker delivery can still use HTTP; a public HTTPS delivery address is required only for Alexa.
 
+### One card per room
+
+Put **Kitchen**, **Living room** and **Outside** side by side. Each card can send to one speaker or a group. The name stays below the microphone while you record.
+
+![Three HomeCall cards labeled Kitchen, Living room and Outside](card/docs/assets/ui-rooms.png)
+
+In the card editor, choose **Default recipients → Custom selection** and select the speakers for that room. Under **Appearance**, fill in **Name (optional)** and turn off **Show speaker selection**. Save the card. No YAML or custom CSS required.
+
+The name is a label. The speakers you select under **Default recipients** receive the message when the picker is off. If you prefer to choose rooms each time, leave the speaker picker on and give the card a name like **Intercom**.
+
+[See the visual editor and YAML examples](card/docs/configuration.md#one-card-per-room)
+
 ### Card screenshots
 
-These screenshots were captured in Home Assistant using the card editor's preview and microphone audio. Available width and saved layout settings can change the displayed size.
+You can also leave the name blank. These cards show the original layout before and during recording.
 
-![HomeCall Card ready and recording](card/docs/assets/ui-states.png)
+![An unnamed HomeCall card ready to record and recording a message](card/docs/assets/ui-states.png)
 
-![HomeCall Card in a compact dashboard row and with the speaker picker open](card/docs/assets/ui-layouts.png)
-
-![HomeCall Card configuration and layout editor](card/docs/assets/ui-editor-combined.png)
+![A compact HomeCall card and a card with the speaker picker open](card/docs/assets/ui-layouts.png)
 
 ### Recording and delivery
 
 1. Choose speakers, if the picker is visible.
 2. Tap the blue microphone and allow browser microphone access.
-3. A spinner immediately replaces the microphone while it prepares. Speak when the red microphone, recording dot, and ring appear. The timer starts only once microphone samples arrive; larger cards also show **Speak now**. The outer ring fills clockwise while the timer counts down from **1:00**.
+3. A spinner immediately replaces the microphone while it prepares. Speak when the red microphone, recording dot, and ring appear. The timer starts when the first microphone samples arrive. Unnamed cards show **Speak now** when space permits. The outer ring fills clockwise while the timer counts down from **1:00**.
 4. Tap **Send**, or use **Discard** to start again.
 
-At **0:00**, recording stops automatically and the button switches to a smaller outlined Send icon. It never sends automatically. Press **Send** or **Discard**; larger cards also show “Limit reached - ready to send.” After a fully accepted send, the card returns to ready after five seconds and preserves speaker selection. Partial failures stay visible for review. An audio-fetch receipt confirms retrieval, not audible playback.
+At **0:00**, recording stops automatically and the button switches to a smaller outlined Send icon. It never sends automatically. Press **Send** or **Discard**. Unnamed cards can also show “Limit reached - ready to send.” Named cards keep their label instead. After a fully accepted send, the card returns to ready after five seconds and preserves speaker selection. Partial failures stay visible for review. An audio-fetch receipt confirms retrieval, not audible playback.
 
 Unavailable or missing default recipients produce an amber warning, even with diagnostics off. The card sends the recording to the available speakers. Open the warning for details: before sending, it lists the speakers that will be skipped; afterward, it shows how many accepted the announcement and which were skipped. Partial delivery keeps the microphone action: one tap starts a fresh recording. It never resends the previous audio. A failed send shows **Retry**. Warnings and errors stay until you act on them; opened details close when clicking outside or pressing Escape.
 
@@ -241,11 +253,13 @@ Tapping Send finishes capture and sends directly. There is no local recording-re
 | Option                   | Type         | Default                                              | Meaning                                                                                                                                                                    |
 | ------------------------ | ------------ | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `type`                   | string       | Required                                             | `custom:homecall-card`                                                                                                                                                     |
-| `name`                   | string       | unset                                                | Optional single-line name centered below the action. Uses Home Assistant Button card typography.                                                                          |
+| `name`                   | string       | unset                                                | Optional label below the microphone. Changing it leaves the recipients unchanged.                                                                          |
 | `show_speaker_selection` | boolean      | `true`                                               | Show the recipient picker                                                                                                                                                  |
 | `default_targets`        | string array | Integration defaults, otherwise all allowed speakers | Initial selection, using allowed Alexa `notify.*_speak` or configured DLNA, Sonos, Music Assistant, Google Cast or EchoMuse `media_player.*` or Voice Satellite `assist_satellite.*` entity IDs; `[]` selects none |
 | `show_diagnostics`       | boolean      | `false`                                              | Optional timing details under Troubleshooting in the editor; delivery warnings and errors remain available when off                                                        |
 | `grid_options`           | object       | 6 columns × 1 row (2 rows with a name)               | Standard Home Assistant sections sizing                                                                                                                                    |
+
+A compact, unnamed card can send to two speakers.
 
 ```yaml
 type: custom:homecall-card
@@ -258,21 +272,30 @@ grid_options:
   rows: 1
 ```
 
-To label an individual speaker card, edit **Appearance → Name (optional)**, enter the name, and choose at least two rows in **Layout**. Use **Default recipients** to select the speaker and disable **Show speaker selection** if the card should always send to that speaker. Clear the name to restore the original unnamed layout; no custom styling is required.
+For a dedicated room, add a name and replace the example entity ID with a speaker configured in HomeCall.
 
-Defaults never bypass the integration's allowlist. Hiding the picker also hides the ability to change rooms in the card, so verify the default targets before hiding it.
+```yaml
+type: custom:homecall-card
+name: Kitchen
+default_targets:
+  - media_player.kitchen
+show_speaker_selection: false
+```
+
+Defaults never bypass the integration's allowlist. Check the recipients before hiding the picker.
 
 ### Card sizing
 
-In a **Sections** dashboard, HomeCall defaults to **6 columns × 1 row** (half a section wide). The minimum supported height is **56px**. Set the size in the card editor's **Layout** tab, or use `grid_options` as above. Existing cards keep their saved dimensions until you resize them. With an optional `name`, HomeCall instead declares a two-row default and minimum, matching the native Button card’s icon-and-name sizing. Existing larger grid sizes are preserved. The name is a centered, single-line HA-sized label beneath the action; long names ellipsize. The speaker selector stays in the upper corner and the discard and countdown share the action’s centerline. The original layout is unchanged when the name is omitted.
+In a **Sections** dashboard, use **Layout → Fit height to content** to let the height follow the name. If your card is fixed at one row, switch to automatic height or choose at least two rows before adding a name.
 
-For unnamed cards, at **1 row**, the microphone and discard icon sit at the card's middle height. The speaker icon is centered on its own until the countdown appears; then the visible icon and countdown form a centered group with a clear gap between them. When the speaker picker is hidden, the countdown and recording dot sit at middle height. The waveform leaves space around the side controls. Speaker selection and longer status messages open in popovers outside the short card.
+| Card | Recommended size | Minimum height with default spacing |
+| --- | --- | --- |
+| Without a name | 6 columns × 1 row | 56 px |
+| With a name | 6 columns × 2 rows | 120 px |
 
-For unnamed cards at **2 rows or more**, the card retains its taller layout, with the picker above and recording controls below. The text speaker selector uses a slimmer touch area. The main action scales to the available space; captions appear when there is enough room, with balanced bottom spacing and clearance for two lines. These layouts use the same Home Assistant icons, fonts, controls, and theme colors.
+The microphone grows until it runs out of space in either direction. If another row adds empty space, try widening the card. The name keeps the same font size. Long names end in an ellipsis, and hovering reveals the full name.
 
-The circle keeps the same diameter through preparation and recording for a given card size. It scales with the actual available space, so the editor preview and dashboard can differ when their widths differ. Two-row cards retain footer clearance through the 200px width boundary; window resizing preserves timer and discard alignment.
-
-Columns control width and rows control height. For example, use `columns: 12` and `rows: 3` for a larger card. Actual width depends on the dashboard and screen size. Masonry dashboards do not use `grid_options`; use a Sections view for the explicit 6 × 1 layout.
+[Compare two, three and four rows](card/docs/configuration.md#sections-sizing)
 
 ### Optional announcement chime
 

@@ -2,7 +2,41 @@
 
 ## Native editor
 
-**Appearance → Show speaker selection** controls the speaker picker. In **Default recipients**, choose **All allowed devices** or **Custom selection**. Save the card and leave dashboard edit mode to check its final size because edit handles and the preview can have different widths.
+Use one card per room for a fixed destination, or keep the speaker picker visible to choose where to send each message. Both layouts support an optional name.
+
+![Two-row cards with fixed recipients on the left and a speaker picker on the right](assets/ui-named-picker.png)
+
+### One card per room
+
+1. Edit the HomeCall card. Under **Default recipients**, choose **Custom selection** and select the speaker or group for the room.
+2. Open **Appearance**. Enter a name such as **Kitchen** and turn off **Show speaker selection**.
+3. In a Sections dashboard, use **Layout → Fit height to content** or choose at least two rows.
+4. Save and leave dashboard edit mode to check the final size. The editor preview can be a different width.
+
+![Home Assistant card editor with Kitchen entered under Appearance, speaker selection off and a live card preview](assets/ui-named-editor.png)
+
+The **Name** field only changes the label. It leaves entity names and recipients alone. If you duplicate a card for another room, change **both the name and the recipients**. Clear the name to restore the original layout.
+
+### YAML example
+
+The visual editor handles all of these settings. If you use YAML, replace the example entity ID with a speaker already configured in HomeCall.
+
+```yaml
+type: custom:homecall-card
+name: Kitchen
+default_targets:
+  - media_player.kitchen
+show_speaker_selection: false
+grid_options:
+  columns: 6
+  rows: 3
+```
+
+Omit `grid_options` to use the recommended size on a new card.
+
+### Speaker selection
+
+Leave **Appearance → Show speaker selection** on to change recipients from the card. Under **Default recipients**, choose **All allowed devices** or **Custom selection** to set the initial selection. The label stays the same when you change speakers, so a name such as **Intercom** works well for a shared card.
 
 Speaker selection uses HA’s native selectable rows. The speaker name is on the main line. The card shows its area when assigned, its availability, and the integration where needed. If speakers share the same name and area or have the same name with no area, the card also shows their entity IDs. The editor uses the same name and area details. Unavailable routes are disabled in the send picker but can remain saved defaults. Selecting more than one route to the same physical device can deliver the announcement more than once. Narrow cards use a viewport-bounded popover with room for the second line. Long names retain their full text in the native tooltip.
 
@@ -16,7 +50,13 @@ After partial delivery, the microphone action starts a new recording with one ta
 
 ## Sections sizing
 
-Use standard `grid_options`; the default and minimum suggested size is 6 columns by 1 row. The card's own minimum height is 56px. Widths and heights vary with the section and viewport; grid dimensions do not guarantee a fixed pixel size.
+HomeCall recommends **6 columns × 1 row** without a name and **6 columns × 2 rows** with one. With standard Home Assistant spacing, those minimum heights are 56 px and 120 px. A saved manual height can override the recommendation. Use **Fit height to content** if you want the height to follow the name.
+
+![Kitchen at the same width in two, three and four rows. The microphone reaches its width limit at three rows.](assets/ui-named-sizes.png)
+
+The microphone grows with the available height and width. In this example, three rows already use the available width after allowing for the countdown and discard button. A fourth row adds space above and below the controls. Widen the card if you want a larger microphone.
+
+Use `grid_options` in a Sections view. Masonry views ignore it. For a compact card without a label, use the following configuration.
 
 ```yaml
 type: custom:homecall-card
@@ -26,6 +66,14 @@ grid_options:
 ```
 
 ## Layout rules
+
+### With a name
+
+The name sits below the microphone in the same typography as Home Assistant’s Button card. It stays on one line at the same font size. If the name ends in an ellipsis, hover over it to see the full text or choose a shorter label for touchscreens.
+
+The speaker icon stays in the upper corner when enabled. The countdown and discard button line up with the microphone while recording. The label stays visible in place of action captions such as **Speak now**. Button tooltips and accessible labels still describe the current action.
+
+### Without a name
 
 - Cards below 120px high use a horizontal layout: the action and discard share the vertical centerline. The speaker is centered alone when the timer is hidden; when visible, the speaker icon and timer form a centered group with a clear gap. With no picker, the timer and recording dot are centered vertically. The action is up to 36px across; the waveform stays between the side controls. Speaker selection opens in a viewport-bounded popover outside the card. Existing native icons, controls, theme colors, fonts, and countdown behavior are reused.
 - Taller cards keep the existing layout. Their action diameter stays within 52–240px and scales with available width and height.
@@ -41,16 +89,16 @@ grid_options:
 
 ## Recording states
 
-| State     | Visible action                                            | Behavior                                                      |
-| --------- | --------------------------------------------------------- | ------------------------------------------------------------- |
-| Ready     | Blue microphone, **Start microphone** where space permits | Starts microphone preparation                                 |
-| Starting  | Immediate spinner; no recording ring, dot, or timer       | Acquires the microphone and waits for the first input samples |
-| Recording | Red microphone, ring, waveform, dot, and timer            | Captures up to 60 seconds; tap to send                        |
-| Stopping  | Busy action                                               | Flushes final samples before releasing the microphone         |
-| Recorded  | Blue send icon                                            | At the limit, waits for explicit send                         |
-| Sending   | Busy action                                               | Uploads audio and awaits acceptance                           |
-| Sent      | Check on full acceptance; microphone on partial delivery  | Full acceptance resets after 5 seconds; partial keeps details |
-| Error     | Retry                                                     | Detailed status explains the failure                          |
+| State     | Visible action                                                                 | Behavior                                                      |
+| --------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------- |
+| Ready     | Blue microphone, **Start microphone** on unnamed cards with room for a caption | Starts microphone preparation                                 |
+| Starting  | Immediate spinner; no recording ring, dot, or timer                            | Acquires the microphone and waits for the first input samples |
+| Recording | Red microphone, ring, waveform, dot, and timer                                 | Captures up to 60 seconds; tap to send                        |
+| Stopping  | Busy action                                                                    | Flushes final samples before releasing the microphone         |
+| Recorded  | Blue send icon                                                                 | At the limit, waits for explicit send                         |
+| Sending   | Busy action                                                                    | Uploads audio and awaits acceptance                           |
+| Sent      | Check on full acceptance; microphone on partial delivery                       | Full acceptance resets after 5 seconds; partial keeps details |
+| Error     | Retry                                                                          | Detailed status explains the failure                          |
 
 Discard invalidates the current session, stops tracks, disconnects the audio processor, clears buffers, and preserves recipient controls. The card can reuse a suspended audio context after capture, but closes an in-progress startup context on cancellation. No microphone track stays open between recordings. Late microphone and HTTP callbacks cannot update a discarded recording.
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Give each room its own HomeCall card. Set **Appearance → Name** in the visual editor and choose the speakers under **Default recipients**. No YAML or custom CSS required. Thanks to [@richtj999](https://github.com/richtj999) for [the suggestion](https://github.com/thomasgregg/homecall/issues/31).
+- Keep the room name visible below the microphone while recording. Named cards start at two rows in Sections. Existing cards without a name keep their layout and recipients.
+
 ## 1.14.0-beta.3
 
 - Add an optional **Name** under Appearance to label individual HomeCall speaker cards. The name is centered below the microphone using Home Assistant Button card typography, with its own space. Empty names preserve the original layout. ([#31](https://github.com/thomasgregg/homecall/issues/31))

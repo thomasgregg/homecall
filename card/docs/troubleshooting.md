@@ -1,5 +1,13 @@
 # Troubleshooting
 
+## Card names and sizing
+
+- **No Name field under Appearance?** Update the bundled HomeCall integration to a version with card names, restart Home Assistant and refresh the dashboard. See [refreshing an older layout](#an-older-or-smaller-layout-remains-visible) if the old editor persists.
+- **The label appears twice.** If you added a label with `card_mod`, remove only the label rule, such as the `ha-card::after` rule that inserts the room name. Keep any unrelated styles.
+- **The wrong room receives announcements.** Open **Default recipients → Custom selection** and check the speakers. Renaming or duplicating a card does not change its recipients.
+- **The card is too short.** In **Layout**, enable **Fit height to content** or set at least two rows for a named card. In YAML, check for `rows: 1` under `grid_options`.
+- **The label ends in an ellipsis or the microphone stops growing.** Try a wider card. A shorter name also helps on small screens. [Compare the layouts](configuration.md#sections-sizing).
+
 ## An older or smaller layout remains visible
 
 Check all open dashboard tabs. A tab keeps the JavaScript class it loaded until it refreshes; toggling configuration does not reload the resource. Update HomeCall and restart HA, then refresh each tab. The integration updates the content-versioned URL for UI-managed resources automatically. For YAML-managed resources, keep the versionless bundled URL from the [migration guide](../../docs/card-migration.md). Remove obsolete HomeCall resource URLs; if duplicate migrated entries remain, they should resolve to the same bundled URL.
