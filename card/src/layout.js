@@ -216,6 +216,84 @@ export function homeCallLayout(
     icon: Math.round(button * 0.56),
   };
 }
+// Named cards use a centered action/name group and an independent control rail.
+export function homeCallName(value) {
+  return typeof value === "string" ? value.trim().replace(/\s+/gu, " ") : "";
+}
+
+export function homeCallNamedLayout(
+  width,
+  height,
+  hasSelector,
+  {
+    nameHeight,
+    timeWidth,
+    timeHeight,
+    padding = 8,
+    gap = 8,
+    borderX = 1,
+    borderY = 1,
+  },
+) {
+  const controlSize = width < 200 || height < 160 ? 32 : 44;
+  const selectorTop = padding;
+  // The timer is centered on the action, not the name. Reserve its maximum
+  // width even when idle, so entering recording never shifts the action.
+  const railInset = padding + Math.max(44, timeWidth) + borderX + gap / 2;
+  const contentBottom = height - padding - borderY - nameHeight - gap;
+  const desiredCenter = (height - nameHeight - gap) / 2;
+  const selectorClearance = hasSelector
+    ? selectorTop + borderY + 32 + gap / 2 + timeHeight / 2
+    : 0;
+  // If YAML forces a smaller-than-supported row, keep coordinates bounded.
+  // Sections declares two rows as the native minimum for a named card.
+  const centerY = Math.max(
+    0,
+    Math.min(contentBottom - 12, Math.max(desiredCenter, selectorClearance)),
+  );
+  const radius = Math.max(
+    0,
+    Math.min(
+      width / 2 - railInset,
+      centerY - padding - borderY,
+      contentBottom - centerY,
+    ),
+  );
+  const button = Math.max(
+    0,
+    Math.floor(Math.min(240, width * 0.56, radius / 0.59)),
+  );
+  return {
+    named: true,
+    compact: true,
+    tiny: width < 200 || height < 200,
+    short: false,
+    padding,
+    footerPadding: padding,
+    footerBottom: padding,
+    selectorTop,
+    controlSize,
+    railInset,
+    controlWidths: { discard: controlSize, time: timeWidth },
+    edgeFooter: false,
+    showLabel: false,
+    labelSpace: 0,
+    button,
+    centerY,
+    nameTop: centerY + button * 0.59 + gap,
+    nameHeight,
+    visualHeight: Math.max(
+      0,
+      Math.min(
+        button * 1.44,
+        2 * (centerY - padding - borderY),
+        2 * (contentBottom - centerY),
+      ),
+    ),
+    icon: Math.round(button * 0.56),
+  };
+}
+
 // The native popover stays within the visible part of its own card.
 export function homeCallRecipientBounds(
   card,

@@ -3,7 +3,7 @@ const fs = require("node:fs"),
   assert = require("node:assert/strict");
 const source = fs
   .readFileSync("src/homecall-card.js", "utf8")
-  .replace(/^import.*\n/, "");
+  .replace(/^import\s*[\s\S]*?;\n/, "");
 let now = 0,
   id = 0;
 const timers = new Map();

@@ -160,7 +160,7 @@ for (const width of [320, 360, 414])
           const fields = await page
             .locator("homecall-card-editor .appearance ha-form")
             .evaluate((form) => form.schema.map((field) => field.name));
-          expect(fields).toEqual(["show_speaker_selection"]);
+          expect(fields).toEqual(["name", "show_speaker_selection"]);
           await expect(
             page.getByText("These recipients are selected by default.", {
               exact: true,

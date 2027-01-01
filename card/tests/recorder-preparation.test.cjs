@@ -3,7 +3,7 @@ const fs = require("node:fs"),
   assert = require("node:assert/strict");
 const source = fs
   .readFileSync("src/homecall-card.js", "utf8")
-  .replace(/^import.*\n/, "");
+  .replace(/^import\s*[\s\S]*?;\n/, "");
 let created = 0,
   modules = 0,
   microphoneRequests = 0,

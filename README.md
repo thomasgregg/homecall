@@ -241,10 +241,11 @@ Tapping Send finishes capture and sends directly. There is no local recording-re
 | Option                   | Type         | Default                                              | Meaning                                                                                                                                                                    |
 | ------------------------ | ------------ | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `type`                   | string       | Required                                             | `custom:homecall-card`                                                                                                                                                     |
+| `name`                   | string       | unset                                                | Optional single-line name centered below the action. Uses Home Assistant Button card typography.                                                                          |
 | `show_speaker_selection` | boolean      | `true`                                               | Show the recipient picker                                                                                                                                                  |
 | `default_targets`        | string array | Integration defaults, otherwise all allowed speakers | Initial selection, using allowed Alexa `notify.*_speak` or configured DLNA, Sonos, Music Assistant, Google Cast or EchoMuse `media_player.*` or Voice Satellite `assist_satellite.*` entity IDs; `[]` selects none |
 | `show_diagnostics`       | boolean      | `false`                                              | Optional timing details under Troubleshooting in the editor; delivery warnings and errors remain available when off                                                        |
-| `grid_options`           | object       | 6 columns × 1 row                                    | Standard Home Assistant sections sizing                                                                                                                                    |
+| `grid_options`           | object       | 6 columns × 1 row (2 rows with a name)               | Standard Home Assistant sections sizing                                                                                                                                    |
 
 ```yaml
 type: custom:homecall-card
@@ -257,15 +258,17 @@ grid_options:
   rows: 1
 ```
 
+To label an individual speaker card, edit **Appearance → Name (optional)**, enter the name, and choose at least two rows in **Layout**. Use **Default recipients** to select the speaker and disable **Show speaker selection** if the card should always send to that speaker. Clear the name to restore the original unnamed layout; no custom styling is required.
+
 Defaults never bypass the integration's allowlist. Hiding the picker also hides the ability to change rooms in the card, so verify the default targets before hiding it.
 
 ### Card sizing
 
-In a **Sections** dashboard, HomeCall defaults to **6 columns × 1 row** (half a section wide). The minimum supported height is **56px**. Set the size in the card editor's **Layout** tab, or use `grid_options` as above. Existing cards keep their saved dimensions until you resize them.
+In a **Sections** dashboard, HomeCall defaults to **6 columns × 1 row** (half a section wide). The minimum supported height is **56px**. Set the size in the card editor's **Layout** tab, or use `grid_options` as above. Existing cards keep their saved dimensions until you resize them. With an optional `name`, HomeCall instead declares a two-row default and minimum, matching the native Button card’s icon-and-name sizing. Existing larger grid sizes are preserved. The name is a centered, single-line HA-sized label beneath the action; long names ellipsize. The speaker selector stays in the upper corner and the discard and countdown share the action’s centerline. The original layout is unchanged when the name is omitted.
 
-At **1 row**, the microphone and discard icon sit at the card's middle height. The speaker icon is centered on its own until the countdown appears; then the visible icon and countdown form a centered group with a clear gap between them. When the speaker picker is hidden, the countdown and recording dot sit at middle height. The waveform leaves space around the side controls. Speaker selection and longer status messages open in popovers outside the short card.
+For unnamed cards, at **1 row**, the microphone and discard icon sit at the card's middle height. The speaker icon is centered on its own until the countdown appears; then the visible icon and countdown form a centered group with a clear gap between them. When the speaker picker is hidden, the countdown and recording dot sit at middle height. The waveform leaves space around the side controls. Speaker selection and longer status messages open in popovers outside the short card.
 
-At **2 rows or more**, the card retains its taller layout, with the picker above and recording controls below. The text speaker selector uses a slimmer touch area. The main action scales to the available space; captions appear when there is enough room, with balanced bottom spacing and clearance for two lines. These layouts use the same Home Assistant icons, fonts, controls, and theme colors.
+For unnamed cards at **2 rows or more**, the card retains its taller layout, with the picker above and recording controls below. The text speaker selector uses a slimmer touch area. The main action scales to the available space; captions appear when there is enough room, with balanced bottom spacing and clearance for two lines. These layouts use the same Home Assistant icons, fonts, controls, and theme colors.
 
 The circle keeps the same diameter through preparation and recording for a given card size. It scales with the actual available space, so the editor preview and dashboard can differ when their widths differ. Two-row cards retain footer clearance through the 200px width boundary; window resizing preserves timer and discard alignment.
 

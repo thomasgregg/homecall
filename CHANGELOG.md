@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.14.0-beta.3
+
+- Add an optional **Name** under Appearance to label individual HomeCall speaker cards. The name is centered below the microphone using Home Assistant Button card typography, with its own space. Empty names preserve the original layout. ([#31](https://github.com/thomasgregg/homecall/issues/31))
+- Named Sections cards default to two rows and scale the microphone to the available space at larger sizes. The existing recording controls retain their centerline; the name is not shrunk to make it fit. Long names are shortened visually with the full name available in a tooltip.
+- Keep the live microphone preview stable while typing, clearing, or resizing a name. Name-only edits update the label in place; temporary unmeasured layouts cannot display an oversized microphone.
+- This is a prerelease for feedback. Existing unnamed cards and all speaker delivery routes are unchanged.
+
 ## 1.13.0
 
 - Send messages to browser kiosks and tablets running [Voice Satellite](https://github.com/jxlarrea/voice-satellite-card-integration). Add them under **Configure → Voice Satellite speakers**. Messages play through the kiosk's Voice Satellite media player and fetch audio from the kiosk's own Home Assistant address. See the [Voice Satellite guide](docs/voice-satellite.md) and [the proposal and patch from @JuraasicCoasterNerd](https://github.com/thomasgregg/homecall/issues/18).

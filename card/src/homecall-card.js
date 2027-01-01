@@ -1,4 +1,9 @@
-import { homeCallLayout, homeCallRecipientBounds } from "./layout.js";
+import {
+  homeCallLayout,
+  homeCallNamedLayout,
+  homeCallName,
+  homeCallRecipientBounds,
+} from "./layout.js";
 async function homeCallNativeForms() {
   if (customElements.get("ha-form")) return;
   if (!window.loadCardHelpers)
@@ -303,6 +308,28 @@ class HomeCallCard extends HTMLElement {
   }
   setConfig(config) {
     if (JSON.stringify(config) === JSON.stringify(this.config)) return;
+    const previous = this.config;
+    // The HA editor emits a new config on every keystroke. A change to the
+    // name or native grid size must not rebuild the button, reset recording
+    // state, or refetch speakers. Other configuration changes retain the
+    // existing full reset path.
+    const presentationOnly =
+      this._view &&
+      previous &&
+      [...new Set([...Object.keys(previous), ...Object.keys(config)])].every(
+        (key) =>
+          key === "name" ||
+          key === "grid_options" ||
+          JSON.stringify(previous[key]) === JSON.stringify(config[key]),
+      );
+    if (presentationOnly) {
+      this.config = config;
+      if (this._updateName()) this._applyLayout();
+      // Grid changes are measured by the existing ResizeObserver after HA
+      // applies the new dimensions. A single-line name does not need layout
+      // recalculation for every character.
+      return;
+    }
     this._close();
     this.config = config;
     this._render();
@@ -441,10 +468,11 @@ class HomeCallCard extends HTMLElement {
     return {};
   }
   getCardSize() {
-    return 1;
+    return homeCallName(this.config?.name) ? 2 : 1;
   }
   getGridOptions() {
-    return { columns: 6, rows: 1, min_columns: 6, min_rows: 1 };
+    const rows = this.getCardSize();
+    return { columns: 6, rows, min_columns: 6, min_rows: rows };
   }
   connectedCallback() {
     if (!this._view) this._render();
@@ -485,8 +513,24 @@ ha-card[data-short="true"] .discard{--ha-button-height:32px}
 ha-card[data-short="true"] .time{position:absolute;inset-inline-end:0;top:calc(50% + 6px);width:44px;height:14px;justify-content:center;margin:0;padding:0;font-size:var(--ha-font-size-s,12px);line-height:14px;gap:4px}
 ha-card[data-short="true"] .time:before{position:absolute;inset-inline-start:0;top:50%;transform:translateY(-50%);width:6px;height:6px}
 ha-card[data-short="true"]:has(.header[hidden]) .time{top:calc(50% - 7px)}
+/* The optional name is a native-size single line, independent of recording state. */
+.card-name{position:absolute;box-sizing:border-box;inset-inline:var(--homecall-padding);top:var(--homecall-name-top,0px);font-size:var(--ha-font-size-l,16px);font-weight:var(--ha-font-weight-normal,400);line-height:var(--ha-line-height-condensed,1.2);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;column-gap:var(--ha-space-2,8px);color:var(--primary-text-color)}
+:host([data-named="true"]){min-height:calc(2 * var(--ha-section-grid-row-height,56px) + var(--row-gap,8px))}
+ha-card[data-named="true"]{min-height:calc(2 * var(--ha-section-grid-row-height,56px) + var(--row-gap,8px));--homecall-control-size:var(--homecall-named-control-size,32px);--homecall-button-size:36px;--homecall-icon-size:20px;--homecall-rail-inset:56px}
+ha-card[data-named="true"]:not([data-layout-ready="true"]) :is(.action,.card-name,.info,.header){visibility:hidden}
+ha-card[data-named="true"] .main{display:inline-flex;box-sizing:border-box;inline-size:var(--homecall-button-size);block-size:var(--homecall-button-size);min-inline-size:0;min-block-size:0}
+ha-card[data-named="true"] .main::part(base){box-sizing:border-box;inline-size:100%;block-size:100%;min-inline-size:0;min-block-size:0}
+ha-card[data-named="true"] .main ha-icon{inline-size:var(--mdc-icon-size);block-size:var(--mdc-icon-size);overflow:hidden}
+ha-card[data-named="true"] .header{top:var(--homecall-selector-top);min-height:32px;height:32px}
+ha-card[data-named="true"] .targets summary{width:32px;min-width:32px;height:32px;min-height:32px;margin-inline-end:0}
+ha-card[data-named="true"] .visual{width:max(0px,calc(100% - 2 * var(--homecall-rail-inset)));max-height:none}
+ha-card[data-named="true"] .info{top:var(--homecall-rail-center);bottom:auto;transform:translateY(-50%);height:var(--homecall-control-size);min-height:var(--homecall-control-size);align-items:center;justify-content:space-between}
+ha-card[data-named="true"] .discard{--ha-button-height:var(--homecall-control-size)}
+ha-card[data-named="true"] .message-control{position:absolute;inset-inline-start:0}
+ha-card[data-named="true"] .time{padding:0;gap:4px;font-size:var(--ha-font-size-m,14px);line-height:var(--ha-line-height-normal,1.5)}
+ha-card[data-named="true"] .time:before{width:6px;height:6px}
 @media(hover:hover){.targets summary:hover{background:var(--ha-color-fill-neutral-quiet-hover)}}
-</style><ha-card><div class="header"><details class="targets"><summary><ha-icon class="speaker-icon" icon="mdi:volume-high"></ha-icon><span></span><ha-icon class="chevron" icon="mdi:chevron-down"></ha-icon></summary></details></div><div class="list" popover="auto"></div><div class="status-popover" popover="auto"></div><div class="action"><div class="visual"><canvas class="wave" aria-label="${this._t("Mikrofonpegel")}"></canvas><div class="halo" aria-hidden="true"></div><ha-button class="main" appearance="accent" variant="brand"></ha-button></div></div><div class="info"><div class="action-label"></div><ha-button class="discard" appearance="plain" variant="neutral" hidden><ha-icon icon="mdi:delete-outline"></ha-icon><span class="discard-label">${this._t("Verwerfen")}</span></ha-button><div class="message-control"><ha-button class="status-more" appearance="plain" variant="neutral" hidden></ha-button><div class="status" role="status" aria-live="polite"></div></div><div class="time" hidden>1:00</div></div></ha-card>`;
+</style><ha-card><div class="header"><details class="targets"><summary><ha-icon class="speaker-icon" icon="mdi:volume-high"></ha-icon><span></span><ha-icon class="chevron" icon="mdi:chevron-down"></ha-icon></summary></details></div><div class="list" popover="auto"></div><div class="status-popover" popover="auto"></div><div class="action"><div class="visual"><canvas class="wave" aria-label="${this._t("Mikrofonpegel")}"></canvas><div class="halo" aria-hidden="true"></div><ha-button class="main" appearance="accent" variant="brand"></ha-button></div></div><div class="card-name" hidden></div><div class="info"><div class="action-label"></div><ha-button class="discard" appearance="plain" variant="neutral" hidden><ha-icon icon="mdi:delete-outline"></ha-icon><span class="discard-label">${this._t("Verwerfen")}</span></ha-button><div class="message-control"><ha-button class="status-more" appearance="plain" variant="neutral" hidden></ha-button><div class="status" role="status" aria-live="polite"></div></div><div class="time" hidden>1:00</div></div></ha-card>`;
     this._view = this.shadowRoot.querySelector("ha-card");
     const discard = this._view.querySelector(".discard");
     discard.setAttribute("aria-label", this._t("Aufnahme verwerfen"));
@@ -498,6 +542,7 @@ ha-card[data-short="true"]:has(.header[hidden]) .time{top:calc(50% - 7px)}
       this._layoutRaf = requestAnimationFrame(() => this._applyLayout());
     });
     this._layoutObserver.observe(this);
+    this._updateName();
     this._applyLayout();
     const recipients = this._view.querySelector(".targets"),
       list = this._view.querySelector(".list");
@@ -589,16 +634,55 @@ ha-card[data-short="true"]:has(.header[hidden]) .time{top:calc(50% - 7px)}
       list.style[key] = value + "px";
     return true;
   }
+  _updateName() {
+    const name = this._view.querySelector(".card-name");
+    const text = homeCallName(this.config.name);
+    if (name.textContent !== text) {
+      name.textContent = text;
+      name.title = text;
+    }
+    const named = Boolean(text);
+    if (this._view.dataset.named === String(named)) return false;
+    name.hidden = !named;
+    this._view.dataset.named = String(named);
+    this.dataset.named = String(named);
+    if (named) {
+      this._view.dataset.layoutReady = "false";
+      this._layoutObserver?.observe(name);
+      this._layoutObserver?.observe(this._view);
+    } else {
+      this._layoutObserver?.unobserve(name);
+      this._layoutObserver?.unobserve(this._view);
+    }
+    return true;
+  }
   _applyLayout() {
     if (!this._view) return;
+    const name = this._view.querySelector(".card-name");
+    const named = !name.hidden;
     const width = this.clientWidth,
-      height = this.clientHeight;
-    if (!width || !height) return;
-    const initial = homeCallLayout(
-      width,
-      height,
-      this.config.show_speaker_selection !== false,
-    );
+      height = named ? this._view.offsetHeight : this.clientHeight;
+    // A native preview may briefly be detached, have zero width, or still
+    // report the old one-row height when the name enables a second row.
+    // Wait for the ResizeObserver rather than applying invalid dimensions.
+    if (!width || !height) {
+      if (named) this._view.dataset.layoutReady = "false";
+      return;
+    }
+    if (named) {
+      const minHeight = parseFloat(getComputedStyle(this._view).minHeight);
+      if (Number.isFinite(minHeight) && height + 1 < minHeight) {
+        this._view.dataset.layoutReady = "false";
+        return;
+      }
+    }
+    const initial = named
+      ? { compact: true, short: false }
+      : homeCallLayout(
+          width,
+          height,
+          this.config.show_speaker_selection !== false,
+        );
     this._view.dataset.compact = String(initial.compact);
     this._view.dataset.short = String(!!initial.short);
     this._view.dataset.narrow = String(width < 200);
@@ -629,14 +713,40 @@ ha-card[data-short="true"]:has(.header[hidden]) .time{top:calc(50% - 7px)}
     const selectorWidth =
       summary.getBoundingClientRect().width +
       parseFloat(getComputedStyle(summary).marginInlineEnd);
-    const layout = homeCallLayout(
-      width,
-      height,
-      this.config.show_speaker_selection !== false,
-      selectorWidth,
-      footerWidths,
-    );
+    const layout = named
+      ? this._measureNamedLayout(width, height, name, measure, footerWidths)
+      : homeCallLayout(
+          width,
+          height,
+          this.config.show_speaker_selection !== false,
+          selectorWidth,
+          footerWidths,
+        );
+    if (named && (!Number.isFinite(layout.button) || layout.button <= 0)) {
+      // A zero-size native button can briefly expand to its intrinsic
+      // contents before its shadow DOM styles resolve. Never paint it.
+      this._view.dataset.layoutReady = "false";
+      return;
+    }
     this._layout = layout;
+    if (named) {
+      this._view.style.setProperty(
+        "--homecall-named-control-size",
+        layout.controlSize + "px",
+      );
+      this._view.style.setProperty(
+        "--homecall-rail-inset",
+        layout.railInset - footerWidths.borderX + "px",
+      );
+      this._view.style.setProperty(
+        "--homecall-name-top",
+        layout.nameTop - footerWidths.borderY + "px",
+      );
+      this._view.style.setProperty(
+        "--homecall-rail-center",
+        layout.centerY - footerWidths.borderY + "px",
+      );
+    }
     this._view.dataset.edgeFooter = String(layout.edgeFooter);
     this._view.style.setProperty("--homecall-padding", layout.padding + "px");
     this._view.style.setProperty(
@@ -667,9 +777,32 @@ ha-card[data-short="true"]:has(.header[hidden]) .time{top:calc(50% - 7px)}
     this._view.querySelector(".action-label").hidden = !layout.showLabel;
     this._view.querySelector(".header").hidden =
       this.config.show_speaker_selection === false;
+    if (named) this._view.dataset.layoutReady = "true";
     this._syncPhase();
     const recipients = this._view.querySelector(".targets");
     if (recipients.open && !this._positionTargets()) recipients.open = false;
+  }
+  _measureNamedLayout(width, height, name, measure, borders) {
+    const timerStyle = getComputedStyle(this._view.querySelector(".time"));
+    measure.font = timerStyle.fontSize + " " + timerStyle.fontFamily;
+    // Use the rendered HA font metrics, not a row-dependent font size.
+    const spacing = parseFloat(getComputedStyle(name).columnGap) || 8;
+    return homeCallNamedLayout(
+      width,
+      height,
+      this.config.show_speaker_selection !== false,
+      {
+        nameHeight: Math.ceil(name.getBoundingClientRect().height),
+        timeWidth: Math.ceil(measure.measureText("00:00").width) + 12,
+        timeHeight:
+          parseFloat(timerStyle.lineHeight) ||
+          parseFloat(timerStyle.fontSize) * 1.5,
+        padding: spacing,
+        gap: spacing,
+        borderX: borders.borderX,
+        borderY: borders.borderY,
+      },
+    );
   }
   _syncPhase() {
     if (!this._view) return;
@@ -1703,6 +1836,10 @@ class HomeCallCardEditor extends HTMLElement {
   _change(data) {
     const config = { ...this._config };
     delete config.title;
+    if ("name" in data) {
+      if (homeCallName(data.name)) config.name = data.name;
+      else delete config.name;
+    }
     if ("show_diagnostics" in data) {
       if (data.show_diagnostics) config.show_diagnostics = true;
       else delete config.show_diagnostics;
@@ -1766,8 +1903,12 @@ class HomeCallCardEditor extends HTMLElement {
     const groups = {
       appearance: {
         title: de ? "Darstellung" : "Appearance",
-        fields: [{ name: "show_speaker_selection", selector: { boolean: {} } }],
+        fields: [
+          { name: "name", selector: { text: {} } },
+          { name: "show_speaker_selection", selector: { boolean: {} } },
+        ],
         data: {
+          name: typeof this._config.name === "string" ? this._config.name : "",
           show_speaker_selection: this._config.show_speaker_selection !== false,
         },
       },
@@ -1804,6 +1945,7 @@ class HomeCallCardEditor extends HTMLElement {
       },
     };
     const labels = {
+      name: "Name (optional)",
       show_speaker_selection: de
         ? "Lautsprecherauswahl anzeigen"
         : "Show speaker selection",
