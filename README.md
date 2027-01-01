@@ -1,20 +1,26 @@
 ![HomeCall. Your voice. Every room. A blue microphone connects to speakers throughout the house.](https://raw.githubusercontent.com/thomasgregg/homecall/de2db8d8ef2ce356eb811b3c9351bd7ba812bfec/docs/assets/homecall-hero.webp)
 
-[![Tests](https://github.com/thomasgregg/homecall/actions/workflows/ci.yml/badge.svg)](https://github.com/thomasgregg/homecall/actions/workflows/ci.yml) [![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![Open HomeCall in Home Assistant Marketplace](https://img.shields.io/badge/Home%20Assistant-Marketplace-41BDF5?style=flat)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=thomasgregg&repository=homecall&category=integration)
+[![Tests](https://github.com/thomasgregg/homecall/actions/workflows/ci.yml/badge.svg)](https://github.com/thomasgregg/homecall/actions/workflows/ci.yml) [![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-**HomeCall** is a Home Assistant integration for sending voice announcements to your speakers. Record “Dinner’s ready” once and play it in the kitchen, upstairs or throughout the house.
+**HomeCall** is a Home Assistant integration for sending voice announcements to your speakers. With the optional [dashboard card](#dashboard-card), you can record “Dinner’s ready” once and play it in the kitchen, upstairs or throughout the house.
+
+<!-- ha-marketplace:exclude-start -->
+
+[![Open HomeCall in Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=thomasgregg&repository=homecall&category=integration)
+
+<!-- ha-marketplace:exclude-end -->
 
 ## Contents
 
 - [Why HomeCall](#why-homecall)
 - [Screenshots](#screenshots)
+- [Dashboard card](#dashboard-card)
 - [Speaker compatibility](#speaker-compatibility)
 - [Which setup should I use?](#which-setup-should-i-use)
 - [Before you start](#before-you-start)
 - [Install](#install)
   - [Marketplace](#marketplace)
   - [Manual installation](#manual)
-- [Dashboard card](#dashboard-card)
 - [How it works](#how-it-works)
 - [Documentation](#documentation)
 - [Development](#development)
@@ -33,6 +39,14 @@
 Choose which speakers appear on your dashboard and test them from HomeCall’s integration settings.
 
 [![HomeCall settings overview and expanded DLNA speaker options](docs/assets/ui-configuration.svg)](docs/assets/ui-configuration.svg)
+
+## Dashboard card
+
+Choose speakers before each message or give each room its own microphone. The card comes with HomeCall. Set the room name and speakers in Home Assistant’s visual editor. No YAML or custom CSS required.
+
+[![The Living room card is recording with 47 seconds left. Kitchen and Outside are ready.](card/docs/assets/ui-rooms.png)](card/docs/configuration.md#one-card-per-room)
+
+**[Dashboard card guide →](card/docs/configuration.md)**
 
 ## Speaker compatibility
 
@@ -175,15 +189,7 @@ Download `homecall.zip` from the [latest release](https://github.com/thomasgregg
 1. Restart Home Assistant.
 2. Open **Settings → Devices & services → Add integration → HomeCall** if setup has not already opened.
 3. Choose **Alexa speakers**, **DLNA speakers**, **Music Assistant**, **Google Cast speakers**, **EchoMuse speakers** or **Voice Satellite speakers**. For Alexa, configure the public HTTPS address and speaker selection. For direct Sonos without Alexa, finish local-only setup through **DLNA speakers**, then add your devices under **Configure → Sonos speakers**. For DLNA, open **Configure → DLNA speakers → Available speakers**, press **Test** beside an online speaker, then confirm **Yes, add speaker** if you heard it.
-4. Refresh your dashboard and [add the HomeCall card](card/docs/configuration.md#getting-started).
-
-## Dashboard card
-
-HomeCall includes a dashboard card for recording voice announcements. Choose speakers before each message or give each room its own microphone. Set the name and speakers in Home Assistant’s visual editor. No YAML or custom CSS required.
-
-[![The Living room card is recording with 47 seconds left. Kitchen and Outside are ready.](card/docs/assets/ui-rooms.png)](card/docs/configuration.md#one-card-per-room)
-
-**[Dashboard card guide →](card/docs/configuration.md)**
+4. **Optional.** To record from your dashboard, refresh it and [add the HomeCall card](card/docs/configuration.md#getting-started).
 
 ## How it works
 
