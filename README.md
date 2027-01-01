@@ -21,21 +21,17 @@
 
 ## Supported speakers
 
-HomeCall users have confirmed voice announcements on these devices.
-
 | Speaker or device | Home Assistant integration |
 | --- | --- |
-| **Amazon Echo Show** | Alexa Devices (requires public HTTPS) |
-| **Google Nest speakers** | [Google Cast](docs/google-cast.md) |
-| **Sonos One SL** | Music Assistant |
+| **Amazon Echo speakers and displays** | Alexa Devices (requires public HTTPS) |
+| **Google Nest and other Cast speakers** | [Google Cast](docs/google-cast.md) |
+| **Sonos speakers** | Sonos or Music Assistant |
+| **Speakers managed by Music Assistant** | Music Assistant |
+| **DLNA speakers** | DLNA Digital Media Renderer |
 | **EchoMuse Dots** | [ESPHome](docs/echomuse.md) |
-| **Wall tablets running HA WinKiosk** | [Voice Satellite](docs/voice-satellite.md) |
+| **Wall tablets and browser kiosks** | [Voice Satellite](docs/voice-satellite.md) |
 
-Other Echo, Cast, Music Assistant and Voice Satellite devices may also work. Support varies by model.
-
-**Still being tested.** Direct Sonos playback and DLNA voice announcements need hardware confirmation. A JBL Charge 5 Wi-Fi played the DLNA test tone.
-
-[See tested models, music resumption and volume controls →](docs/speaker-compatibility.md)
+[Compare chimes, volume controls and music resumption →](docs/speaker-compatibility.md)
 
 ## Dashboard card
 
@@ -96,6 +92,6 @@ HomeCall converts your recording to MP3 and sends each selected speaker a tempor
 
 ## Development
 
-[Contributing and running tests](CONTRIBUTING.md#setup-and-checks) · [Request speaker support](https://github.com/thomasgregg/homecall/issues)
+[Contributing and running tests](CONTRIBUTING.md#setup-and-checks)
 
 HomeCall is an independent community project by [Thomas Gregg](https://github.com/thomasgregg), licensed under the [MIT License](LICENSE).
