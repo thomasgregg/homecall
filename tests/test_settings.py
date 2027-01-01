@@ -1,13 +1,14 @@
 """Exercise authenticated settings handlers against real aiohttp response types."""
 
 import json
+from unittest.mock import AsyncMock
 
 import pytest
 from aiohttp import web
 
 from custom_components.homecall.const import DOMAIN, valid_url
 from custom_components.homecall.helpers import allowed_targets, settings, system_url
-from custom_components.homecall.views import SettingsView, StatusView
+from custom_components.homecall.views import SettingsView, SpeakerTestView, StatusView
 
 
 @pytest.mark.parametrize(
@@ -250,3 +251,60 @@ async def test_added_speakers_can_be_saved_without_selecting_them(
     assert response.status == 200
     assert json.loads(response.body)["added_speakers"] == [devices[0]["entity_id"]]
     assert json.loads(response.body)["default_targets"] == []
+
+
+async def test_settings_and_status_during_unload(hass, http_request):
+    hass.data[DOMAIN].pop("entry")
+    with pytest.raises(web.HTTPServiceUnavailable):
+        await SettingsView(hass).get(http_request())
+    assert (await StatusView(hass).get(http_request())).status == 503
+    hass.config_entries.async_update_entry.assert_not_called()
+
+
+@pytest.mark.parametrize("view", [SettingsView, SpeakerTestView])
+async def test_malformed_json_is_rejected(hass, http_request, view):
+    request = http_request()
+    request.json = AsyncMock(side_effect=ValueError("Invalid JSON"))
+    with pytest.raises(web.HTTPBadRequest):
+        await view(hass).post(request)
+    hass.config_entries.async_update_entry.assert_not_called()
+    hass.services.async_call.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"page": "connection", "use_system_url": "yes"},
+        {"page": "connection", "public_url": "https://ha.example.com", "local_url": 123},
+        {
+            "page": "announcements",
+            "announcement_chime": True,
+            "skip_cast_chime": False,
+            "custom_chime": [],
+        },
+        {"page": "devices", "use_all": True, "added_speakers": ["notify.unknown_speak"]},
+        {"page": "devices", "use_all": False, "removed_dlna": ["media_player.untested"]},
+    ],
+)
+async def test_malformed_settings_are_not_persisted(hass, devices, http_request, payload):
+    with pytest.raises(web.HTTPBadRequest):
+        await SettingsView(hass).post(http_request(payload))
+    hass.config_entries.async_update_entry.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "change, error",
+    [
+        ({"use_system_url": True}, "no_system_url"),
+        ({"public_url": "http://ha.example.com"}, "invalid_url"),
+        ({"local_url": "http://["}, "invalid_local_url"),
+        ({"local_url": "http://ha.local/api"}, "invalid_local_url"),
+    ],
+)
+async def test_connection_errors_preserve_settings(hass, devices, http_request, change, error):
+    hass.config.external_url = None
+    payload = {"page": "connection", "public_url": "https://ha.example.com", **change}
+    response = await SettingsView(hass).post(http_request(payload))
+    assert response.status == 400
+    assert json.loads(response.body)["error"] == error
+    hass.config_entries.async_update_entry.assert_not_called()

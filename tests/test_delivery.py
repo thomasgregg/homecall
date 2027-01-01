@@ -62,12 +62,15 @@ async def test_conversion_failure(hass, http_request, devices, wav_bytes, monkey
 
 async def test_real_upload_and_receipt(hass, http_request, devices, wav_bytes, monkeypatch):
     monkeypatch.setattr(UploadView, "context", lambda self, r: None)
+    clips = hass.data[DOMAIN]["clips"]
+    clips["expired"] = [time.monotonic() - 1, b"expired", 0]
     r = await UploadView(hass).post(
         http_request(targets=["notify.kitchen_speak", "notify.kitchen_speak"], body=wav_bytes())
     )
     assert r.status == 200
     data = json.loads(r.body)
     token = data["receipt"]
+    assert set(clips) == {token}
     assert len(token) >= 40
     assert data["duration"] == 1
     hass.services.async_call.assert_awaited_once()
@@ -134,3 +137,33 @@ async def test_audio_tokens_expire(hass, http_request, token):
     hass.data[DOMAIN]["clips"]["expired"] = [time.monotonic() - 1, b"audio", 0]
     with pytest.raises(web.HTTPNotFound):
         await AudioView(hass).get(http_request(), token)
+
+
+async def test_reload_before_dispatch_skips_queued_speakers(
+    hass, devices, http_request, wav_bytes, monkeypatch
+):
+    store = hass.data[DOMAIN]
+
+    def encode(data):
+        # Queue the reload ahead of the individual delivery tasks.
+        asyncio.get_running_loop().call_soon(store.update, {"generation": 1})
+        return b"mp3"
+
+    monkeypatch.setattr("custom_components.homecall.views.convert_wav", encode)
+    monkeypatch.setattr(UploadView, "context", lambda self, request: None)
+    response = await UploadView(hass).post(
+        http_request(targets=["notify.kitchen_speak"], body=wav_bytes())
+    )
+    assert json.loads(response.body)["results"] == [
+        {"entity_id": "notify.kitchen_speak", "accepted": False}
+    ]
+    hass.services.async_call.assert_not_awaited()
+    assert not store["lock"].locked()
+
+
+async def test_clip_without_diagnostics_still_counts_fetches(hass, http_request):
+    clip = [time.monotonic() + TTL, b"audio", 0]
+    hass.data[DOMAIN]["clips"]["existing"] = clip
+    response = await AudioView(hass).get(http_request(), "existing")
+    assert response.body == b"audio"
+    assert clip[2] == 1

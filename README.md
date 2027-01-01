@@ -360,7 +360,7 @@ pip install -r requirements-dev.txt
 # Install ffmpeg and ffprobe with your operating system's package manager.
 ruff check .
 ruff format --check .
-pytest --cov=custom_components.homecall --cov-report=term-missing
+pytest --cov=custom_components.homecall --cov-branch --cov-precision=2 --cov-report=term-missing --cov-fail-under=98
 npm ci
 npm ci --prefix card
 npm run build:card

@@ -312,3 +312,86 @@ async def test_music_assistant_sound_test_sends_selected_volume(
         == expected
     )
     hass.config_entries.async_update_entry.assert_not_called()
+
+
+@pytest.mark.parametrize("status", ["unknown", "unavailable"])
+@pytest.mark.parametrize("target", [MA, SONOS])
+async def test_offline_volume_override_never_falls_back(hass, entry, speakers, target, status):
+    speakers.state.state = status
+    result = await deliver(hass, entry, target, "clip", announcement_volume=20)
+    assert result == {
+        "entity_id": target,
+        "accepted": False,
+        "reason": "announcement_volume_unavailable",
+    }
+    hass.services.async_call.assert_not_awaited()
+    speakers.sonos.websocket.play_clip.assert_not_awaited()
+
+
+@pytest.mark.parametrize("target", [MA, SONOS])
+@pytest.mark.parametrize("missing", ["registration", "entry"])
+async def test_missing_integration_rejects_volume_override(hass, entry, speakers, target, missing):
+    if missing == "registration":
+        speakers.entities[target].config_entry_id = None
+    else:
+        hass.config_entries.async_get_entry = lambda key: None
+    result = await deliver(hass, entry, target, "clip", announcement_volume=20)
+    assert result["reason"] == "announcement_volume_unavailable"
+    hass.services.async_call.assert_not_awaited()
+    speakers.sonos.websocket.play_clip.assert_not_awaited()
+
+
+async def test_sonos_disconnect_after_discovery_never_uses_default_volume(
+    hass, entry, speakers, monkeypatch
+):
+    discovered = speakers.candidates(hass)
+    monkeypatch.setattr("custom_components.homecall.views.dlna_candidates", lambda _: discovered)
+    speakers.sonos.available = False
+    result = await deliver(hass, entry, SONOS, "clip", announcement_volume=20)
+    assert result["reason"] == "announcement_volume_unavailable"
+    speakers.sonos.websocket.play_clip.assert_not_awaited()
+    hass.services.async_call.assert_not_awaited()
+
+
+async def test_success_without_clip_metadata_preserves_last_id(hass, entry, speakers):
+    speakers.sonos.last_announce_id = "previous"
+    speakers.sonos.websocket.play_clip.return_value = ({"success": True}, None)
+    result = await deliver(hass, entry, SONOS, "clip", announcement_volume=20)
+    assert result["accepted"]
+    assert speakers.sonos.last_announce_id == "previous"
+    hass.services.async_call.assert_not_awaited()
+
+
+async def test_legacy_selection_can_save_volume_but_cannot_enable_offline(
+    hass, entry, speakers, http_request
+):
+    entry.options = {"default_targets": [MA]}
+    payload = {
+        "page": "devices",
+        "use_all": False,
+        "default_targets": [MA],
+        "announcement_volume_changes": {MA: option()},
+    }
+    view = SettingsView(hass)
+    speakers.ma.available = False
+    response = await view.post(http_request(payload))
+    assert response.status == 400
+    assert json.loads(response.body)["error"] == "announcement_volume_unavailable"
+    hass.config_entries.async_update_entry.assert_not_called()
+    speakers.ma.available = True
+    assert (await view.post(http_request(payload))).status == 200
+    assert hass.config_entries.async_update_entry.call_args.kwargs["options"][
+        "announcement_volumes"
+    ] == {"ma-key": option()}
+
+
+async def test_invalid_or_unsupported_test_volume_never_plays(hass, http_request, speakers):
+    view = SpeakerTestView(hass)
+    payload = {"action": "test", "entity_id": CAST}
+    with pytest.raises(web.HTTPBadRequest):
+        await view.post(http_request({**payload, "announcement_volume": option(level=101)}))
+    response = await view.post(http_request({**payload, "announcement_volume": option()}))
+    assert response.status == 400
+    assert json.loads(response.body)["error"] == "announcement_volume_unavailable"
+    hass.services.async_call.assert_not_awaited()
+    assert not hass.data["homecall"]["clips"]

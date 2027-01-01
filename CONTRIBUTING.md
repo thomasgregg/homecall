@@ -6,7 +6,7 @@ Open an issue before a substantial behavior or architecture change. Include the 
 
 Follow the development commands in [README](README.md). Python 3.14 and FFmpeg/ffprobe are required; tests import pinned Home Assistant modules.
 
-Run `ruff check .`, `ruff format --check .`, and `pytest --cov=custom_components.homecall --cov-report=term-missing`.
+Run `ruff check .`, `ruff format --check .`, and `pytest --cov=custom_components.homecall --cov-branch --cov-precision=2 --cov-report=term-missing --cov-fail-under=98`.
 
 ## Reviewing behavior
 

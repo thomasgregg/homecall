@@ -3,12 +3,13 @@
 import asyncio
 import json
 import time
-from unittest.mock import AsyncMock
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, Mock
 
 import pytest
 from aiohttp import web
 
-from custom_components.homecall.const import DOMAIN
+from custom_components.homecall.const import DOMAIN, TTL
 from custom_components.homecall.views import (
     AudioView,
     SpeakerTestView,
@@ -135,3 +136,43 @@ async def test_sound_test_cannot_retain_or_send_audio_after_unload_or_reload(
     assert not store["clips"]
     assert not store["diagnostics"]
     hass.services.async_call.assert_not_awaited()
+
+
+def test_diagnostics_capacity_and_expiry(http_request, monkeypatch):
+    from custom_components.homecall import diagnostics
+
+    clock = Mock()
+    clock.monotonic.return_value = 10
+    loop = Mock()
+    monkeypatch.setattr(diagnostics, "time", clock)
+    monkeypatch.setattr(diagnostics, "asyncio", SimpleNamespace(get_running_loop=lambda: loop))
+    store = {}
+    request = http_request()
+
+    def start():
+        return diagnostics.start_diagnostics(store, request)["diagnostic_id"]
+
+    first = start()
+    delay, expire_first = loop.call_later.call_args.args
+    assert delay == TTL
+    clock.monotonic.return_value += 1
+    others = [start() for _ in range(20)]
+    traces = store["diagnostics"]
+    assert first not in traces and list(traces) == others
+    expire_first()
+    assert list(traces) == others
+
+    # A new request must also evict expired traces if timers were delayed.
+    clock.monotonic.return_value += TTL
+    latest = start()
+    assert list(traces) == [latest]
+    _, expire_latest = loop.call_later.call_args.args
+    # Upload completion can extend the lifetime past the original deadline.
+    traces[latest]["_expires"] += 5
+    clock.monotonic.return_value += TTL
+    expire_latest()
+    loop.call_later.assert_called_with(5, expire_latest)
+    assert latest in traces
+    clock.monotonic.return_value += 5
+    expire_latest()
+    assert not traces

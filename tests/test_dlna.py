@@ -194,6 +194,8 @@ def test_platform_discovery_and_confirmation(hass, entry, monkeypatch):
 
 
 def test_local_address_resolution(hass, entry, monkeypatch):
+    from types import SimpleNamespace
+
     from homeassistant.helpers.network import NoURLAvailableError
 
     from custom_components.homecall.helpers import local_url
@@ -201,6 +203,8 @@ def test_local_address_resolution(hass, entry, monkeypatch):
     monkeypatch.setattr(
         "custom_components.homecall.helpers.get_url", lambda h, **kw: "http://192.168.1.2:8123/"
     )
+    assert local_url(hass, entry) == "http://192.168.1.2:8123"
+    hass.config.api = SimpleNamespace(use_ssl=False, local_ip="127.0.0.1", port=8123)
     assert local_url(hass, entry) == "http://192.168.1.2:8123"
     entry.options = {"local_url": "http://192.168.1.3:8123"}
     assert local_url(hass, entry) == "http://192.168.1.3:8123"
@@ -361,3 +365,43 @@ async def test_music_assistant_failure_does_not_fall_back(hass, entry, dlna):
     assert not (await deliver(hass, entry, dlna["entity_id"], "clip"))["accepted"]
     hass.services.async_call.assert_awaited_once()
     assert hass.services.async_call.call_args.args[:2] == ("music_assistant", "play_announcement")
+
+
+async def test_sound_test_reclaims_expired_clips_before_capacity_check(hass, http_request, dlna):
+    clips = hass.data[DOMAIN]["clips"]
+    clips.update({str(i): [time.monotonic() + 180, b"audio", 0] for i in range(20)})
+    payload = {"action": "test", "entity_id": dlna["entity_id"]}
+    view = SpeakerTestView(hass)
+    response = await view.post(http_request(payload))
+    assert response.status == 429
+    assert json.loads(response.body)["error"] == "test_busy"
+    hass.services.async_call.assert_not_awaited()
+    assert not hass.data[DOMAIN]["lock"].locked()
+    clips["0"][0] = time.monotonic() - 1
+    response = await view.post(http_request(payload))
+    assert response.status == 200
+    assert "0" not in clips and len(clips) == 20
+    assert json.loads(response.body)["receipt"] in clips
+    hass.services.async_call.assert_awaited_once()
+
+
+async def test_confirmation_only_applies_to_dlna(hass, devices, http_request):
+    with pytest.raises(web.HTTPBadRequest):
+        await SpeakerTestView(hass).post(
+            http_request(
+                {"action": "confirm", "entity_id": devices[0]["entity_id"], "receipt": "clip"}
+            )
+        )
+    hass.config_entries.async_update_entry.assert_not_called()
+
+
+async def test_disable_resume_without_active_manager(hass, entry, http_request, dlna):
+    speaker = dlna["entity_id"]
+    entry.options = {"tested_dlna": [speaker], "resume_dlna": [speaker]}
+    response = await SpeakerTestView(hass).post(
+        http_request({"action": "resume", "entity_id": speaker, "enabled": False})
+    )
+    assert response.status == 200
+    options = hass.config_entries.async_update_entry.call_args.kwargs["options"]
+    assert options["resume_dlna"] == []
+    assert options["tested_dlna"] == [speaker]

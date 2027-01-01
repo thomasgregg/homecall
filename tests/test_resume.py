@@ -232,3 +232,122 @@ async def test_restore_failure_is_contained(hass, manager, caplog):
     await finish(m, update)
     assert "Could not restore playback" in caplog.text
     assert not listeners
+
+
+def test_snapshot_without_duration_keeps_position():
+    playing = state()
+    playing.attributes.pop("media_duration")
+    assert snapshot(playing)["position"] == 12
+
+
+async def test_idle_player_does_not_arm_resume(manager):
+    m, update, listeners = manager
+    update(state("idle"))
+    m.prepare(ENTITY, ANNOUNCEMENT, 3)
+    assert not m.pending and not listeners
+
+
+async def test_stale_and_repeated_events_do_not_disrupt_replacement(manager, hass):
+    m, update, listeners = manager
+    m.prepare(ENTITY, ANNOUNCEMENT, 3)
+    stale = listeners[0]
+    second = ANNOUNCEMENT.replace("token", "next")
+    m.prepare(ENTITY, second, 3)
+    stale(SimpleNamespace(data={"new_state": None}))
+    update(state())
+    update(state("buffering", second))
+    assert not m.pending[ENTITY]["started"]
+    update(state(url=second))
+    m.pending[ENTITY]["started_at"] -= 5
+    update(state(url=second))
+    update(state("idle", second))
+    await asyncio.gather(*m.tasks)
+    assert hass.services.async_call.await_args_list[0].args[2]["media_content_id"] == MUSIC
+    assert not listeners and not m.pending
+
+
+async def test_new_playback_before_restore_task_runs_wins(manager, hass):
+    m, update, listeners = manager
+    m.prepare(ENTITY, ANNOUNCEMENT, 3)
+    update(state(url=ANNOUNCEMENT))
+    m.pending[ENTITY]["started_at"] -= 5
+    update(state("idle", ANNOUNCEMENT))
+    update(state(url="http://music/new.mp3"))
+    await asyncio.gather(*m.tasks)
+    hass.services.async_call.assert_not_awaited()
+    assert not listeners and not m.restoring
+
+
+@pytest.mark.parametrize("replacement", [None, state("off"), state("unavailable")])
+async def test_player_disappears_during_restore(manager, hass, replacement):
+    m, update, listeners = manager
+    update(state("paused"))
+
+    async def disconnect(*args, **kwargs):
+        update(state("buffering"))
+        update(replacement)
+
+    hass.services.async_call.side_effect = disconnect
+    m.prepare(ENTITY, ANNOUNCEMENT, 3)
+    await finish(m, update)
+    assert [c.args[1] for c in hass.services.async_call.await_args_list] == ["play_media"]
+    assert not listeners and not m.tasks
+
+
+@pytest.mark.parametrize("switch_during", ["play_media", "media_seek"])
+async def test_never_seek_or_pause_replacement_track(manager, hass, switch_during):
+    m, update, listeners = manager
+    update(state("paused"))
+
+    async def switch_track(domain, service, data, **kwargs):
+        if service == "play_media":
+            update(state())
+        if service == switch_during:
+            # The player's state can change before HA dispatches the next event.
+            hass.states.get = lambda entity: state(url="http://music/new.mp3")
+
+    hass.services.async_call.side_effect = switch_track
+    m.prepare(ENTITY, ANNOUNCEMENT, 3)
+    await finish(m, update)
+    expected = ["play_media"] if switch_during == "play_media" else ["play_media", "media_seek"]
+    assert [c.args[1] for c in hass.services.async_call.await_args_list] == expected
+    assert not listeners
+
+
+async def test_unload_cancels_inflight_restore(manager, hass):
+    m, update, listeners = manager
+    started = asyncio.Event()
+
+    async def block(*args, **kwargs):
+        started.set()
+        await asyncio.Event().wait()
+
+    hass.services.async_call.side_effect = block
+    m.prepare(ENTITY, ANNOUNCEMENT, 3)
+    update(state(url=ANNOUNCEMENT))
+    m.pending[ENTITY]["started_at"] -= 5
+    update(state("idle", ANNOUNCEMENT))
+    await asyncio.wait_for(started.wait(), timeout=2)
+    (task,) = m.tasks
+    m.close()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert not m.tasks and not m.restoring and not listeners
+
+
+@pytest.mark.parametrize("action", ["remove", "resume"])
+async def test_remove_or_disable_cancels_pending_resume(
+    manager, hass, devices, http_request, action
+):
+    m, _, listeners = manager
+    hass.data[DOMAIN]["resume_manager"] = m
+    m.prepare(ENTITY, ANNOUNCEMENT, 3)
+    timer = m.pending[ENTITY]["timeout"]
+    response = await SpeakerTestView(hass).post(
+        http_request({"action": action, "entity_id": ENTITY, "enabled": False})
+    )
+    assert response.status == 200
+    options = hass.config_entries.async_update_entry.call_args.kwargs["options"]
+    assert options["resume_dlna"] == []
+    assert options["tested_dlna"] == ([] if action == "remove" else [ENTITY])
+    assert not m.pending and not listeners and timer.cancelled()

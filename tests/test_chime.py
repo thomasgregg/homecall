@@ -461,3 +461,39 @@ async def test_speaker_test_follows_announcement_chime_settings(
         assert manager.prepare.call_args.args[2] == expected_duration
     if transport == "music_assistant":
         assert hass.services.async_call.call_args.args[2]["use_pre_announce"] is False
+
+
+async def test_chime_requires_configured_source_and_local_path(hass, tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    resolve = AsyncMock(return_value=SimpleNamespace(path=None))
+    monkeypatch.setattr("custom_components.homecall.audio.async_resolve_media", resolve)
+    media_id = "media-source://media_source/local/door.mp3"
+    hass.config.media_dirs = {}
+    assert await async_custom_chime(hass, media_id) is None
+    resolve.assert_not_awaited()
+    hass.config.media_dirs["local"] = str(tmp_path)
+    assert await async_custom_chime(hass, media_id) is None
+    resolve.assert_awaited_once_with(hass, media_id, target_media_player=None)
+
+
+async def test_reloaded_entry_during_chime_validation_cannot_be_overwritten(
+    hass, http_request, monkeypatch
+):
+    async def reload_entry(hass, media_id):
+        hass.data[DOMAIN]["entry"] = Mock()
+        return b"decoded", 1
+
+    monkeypatch.setattr("custom_components.homecall.views.async_custom_chime", reload_entry)
+    request = http_request(
+        {
+            "page": "announcements",
+            "announcement_chime": True,
+            "skip_cast_chime": False,
+            "custom_chime": "media-source://media_source/local/door.mp3",
+        }
+    )
+    with pytest.raises(web.HTTPServiceUnavailable):
+        await SettingsView(hass).post(request)
+    hass.config_entries.async_update_entry.assert_not_called()
