@@ -9,7 +9,19 @@
 
 [Supported speakers](#supported-speakers) · [Installation](#installation) · [Documentation](#documentation)
 
-## Why HomeCall
+## Everyday moments
+
+🍝 **Dinner’s ready.** Let everyone know dinner is on the table without shouting upstairs.
+
+🎒 **Time for school.** Send a quick reminder to the kids’ bedrooms while getting breakfast ready.
+
+🚗 **On your way home.** Tell the family you’ll be home in ten minutes, directly from your phone.
+
+🔔 **Someone’s at the door.** Ask someone downstairs to open the door while you’re busy upstairs.
+
+🌿 **A message to the garden.** Let everyone outside know that lunch is ready without leaving the kitchen.
+
+## Key features
 
 - **Your own voice.** Record up to 60 seconds. Tap the microphone again to send immediately, or discard and start over.
 - **Multiple rooms.** Send one recording to speakers from different platforms.
