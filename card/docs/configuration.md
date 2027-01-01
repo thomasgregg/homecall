@@ -4,7 +4,7 @@
 
 Give each room its own microphone or choose speakers before you record. The card comes with the HomeCall integration.
 
-![HomeCall cards for Kitchen, Living room and Outside](assets/ui-rooms.png)
+![The Living room card is recording with 47 seconds left. Kitchen and Outside are ready.](assets/ui-rooms.png)
 
 [Getting started](#getting-started) · [Recording](#recording-and-delivery) · [Speaker selection](#speaker-selection) · [Appearance](#one-card-per-room) · [Sizing](#sections-sizing) · [YAML](#card-configuration)
 

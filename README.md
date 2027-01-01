@@ -1,4 +1,4 @@
-![HomeCall. Your voice. Every room. A blue microphone connects to speakers throughout the house.](https://raw.githubusercontent.com/thomasgregg/homecall/5ee0f35f2d614b1ef166a434ce79a9dad9e2982b/docs/assets/homecall-hero.webp)
+![HomeCall. Your voice. Every room. A blue microphone connects to speakers throughout the house.](https://raw.githubusercontent.com/thomasgregg/homecall/a9abb6a79fba610ad68724573ba4ae804faf0529/docs/assets/homecall-hero.webp)
 
 [![Tests](https://github.com/thomasgregg/homecall/actions/workflows/ci.yml/badge.svg)](https://github.com/thomasgregg/homecall/actions/workflows/ci.yml) [![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![Open HomeCall in Home Assistant Marketplace](https://img.shields.io/badge/Home%20Assistant-Marketplace-41BDF5?style=flat)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=thomasgregg&repository=homecall&category=integration)
 
@@ -181,7 +181,7 @@ Download `homecall.zip` from the [latest release](https://github.com/thomasgregg
 
 HomeCall includes a dashboard card for recording voice announcements. Choose speakers before each message or give each room its own microphone. Set the name and speakers in Home Assistant’s visual editor. No YAML or custom CSS required.
 
-[![HomeCall cards for Kitchen, Living room and Outside](card/docs/assets/ui-rooms.png)](card/docs/configuration.md#one-card-per-room)
+[![The Living room card is recording with 47 seconds left. Kitchen and Outside are ready.](card/docs/assets/ui-rooms.png)](card/docs/configuration.md#one-card-per-room)
 
 **[Dashboard card guide →](card/docs/configuration.md)**
 
