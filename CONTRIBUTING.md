@@ -12,7 +12,7 @@ python3.14 -m venv .venv
 pip install -r requirements-dev.txt
 ruff check .
 ruff format --check .
-pytest --cov=custom_components.homecall --cov-report=term-missing
+pytest --cov=custom_components.homecall --cov-branch --cov-precision=2 --cov-report=term-missing --cov-fail-under=98
 npm ci
 npm ci --prefix card
 npm run build:card
@@ -55,9 +55,11 @@ Use Home Assistant components for controls: `ha-form` with native selectors, `ha
 Update `RELEASE_TITLE.txt` with a short summary before tagging. Use that summary as the GitHub release title. Home Assistant Marketplace and HACS already add the version from the Git tag when they display release notes. Use the following order for the notes.
 
 1. **Changes** — the version's changelog entry, describing user-visible behavior.
-2. **Installation** — HACS and manual asset instructions, including bundled-card migration and YAML-managed resources.
+2. **Installation** — Marketplace and manual instructions, including restart and dashboard refresh.
 3. **Validation** — checks actually performed and any material validation limits. Never invent historical test results.
 4. **Full changelog** — a link comparing the previous published release with this tag, or the initial tag's commits.
+
+Finish with a short invitation to star HomeCall on GitHub.
 
 The release workflow generates notes with `scripts/release-notes.py`. Do not replace them with GitHub's generated changelog-only notes. If editing release notes afterward, preserve this structure and record any additional validation accurately.
 

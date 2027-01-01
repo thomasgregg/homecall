@@ -89,7 +89,8 @@ async def test_custom_devices_updates_scope(flow, monkeypatch):
 def options(hass, entry, monkeypatch):
     from custom_components.homecall.config_flow import HomeCallOptionsFlow
 
-    options = HomeCallOptionsFlow()
+    options = HomeCallConfigFlow.async_get_options_flow(entry)
+    assert isinstance(options, HomeCallOptionsFlow)
     options.hass = hass
     options.handler = "entry-id"
     hass.config_entries.async_get_known_entry = Mock(return_value=entry)
@@ -150,9 +151,7 @@ async def test_dlna_only_setup_does_not_require_public_url(flow):
     flow._create.assert_awaited_once()
 
 
-async def test_music_assistant_setup_without_public_address(hass):
-    from custom_components.homecall.config_flow import HomeCallConfigFlow
-
+async def test_music_assistant_setup_without_public_address(hass, monkeypatch):
     flow = HomeCallConfigFlow()
     flow.hass = hass
     await flow.async_step_user()
@@ -160,6 +159,21 @@ async def test_music_assistant_setup_without_public_address(hass):
     assert result["step_id"] == "music_assistant_setup"
     assert flow._values["public_url"] == ""
     assert flow._values["use_all"] is False
+    unique_id = AsyncMock()
+    check_duplicate = Mock()
+    monkeypatch.setattr(flow, "async_set_unique_id", unique_id)
+    monkeypatch.setattr(flow, "_abort_if_unique_id_configured", check_duplicate)
+    created = await flow.async_step_music_assistant_setup({})
+    unique_id.assert_awaited_once_with("homecall")
+    check_duplicate.assert_called_once_with()
+    assert created["type"] == "create_entry"
+    assert created["title"] == "HomeCall"
+    assert created["data"] == {
+        "use_all": False,
+        "use_system_url": False,
+        "public_url": "",
+        "default_targets": [],
+    }
 
 
 async def test_cast_setup_without_public_address(flow):
@@ -187,3 +201,24 @@ async def test_voice_satellite_setup_without_public_address(flow):
     assert flow._values["use_all"] is False
     result = await flow.async_step_voice_satellite_setup({})
     assert result["type"] == "create_entry"
+
+
+async def test_system_address_preview_and_confirmation(flow):
+    preview = await flow.async_step_system_address()
+    assert preview["description_placeholders"] == {"address": "https://ha.example.com"}
+    assert (await flow.async_step_system_address({}))["step_id"] == "devices"
+    assert flow._values["use_system_url"] is True
+    assert flow._values["public_url"] == "https://ha.example.com"
+
+
+async def test_custom_forms_are_prefilled(flow, options, monkeypatch):
+    monkeypatch.setattr(
+        "custom_components.homecall.config_flow.targets",
+        lambda _: [{"entity_id": "notify.kitchen_speak", "name": "Kitchen"}],
+    )
+    await options.async_step_init()
+    for handler in (flow, options):
+        address = await handler.async_step_custom_address()
+        assert address["data_schema"]({}) == {"public_url": "https://ha.example.com"}
+        devices = await handler.async_step_custom_devices()
+        assert devices["data_schema"]({}) == {"default_targets": []}

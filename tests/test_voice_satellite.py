@@ -209,6 +209,7 @@ def test_discovery_identity_capabilities_and_offline(hass, entry, monkeypatch):
         ("no_play", "idle", Feature.VOLUME_SET, "idle", None),
         ("player_disabled", "idle", full, "idle", "user"),
         ("no_player", "idle", None, None, None),
+        ("starting", "idle", full, None, None),
     ]:
         satellite = f"assist_satellite.{device}"
         entities[satellite] = SimpleNamespace(
@@ -230,6 +231,8 @@ def test_discovery_identity_capabilities_and_offline(hass, entry, monkeypatch):
                 device_id=device,
                 area_id=None,
             )
+            if player_state is None:
+                continue
             states[player] = SimpleNamespace(
                 name=device + " Media Player",
                 state=player_state,

@@ -29,7 +29,7 @@ jobs:
               -r <(sed '/^homeassistant==/d' requirements-dev.txt)
           fi
       - run: ruff check . && ruff format --check .
-      - run: pytest --cov=custom_components.homecall --cov-report=term-missing --cov-fail-under=90
+      - run: pytest --cov=custom_components.homecall --cov-branch --cov-precision=2 --cov-report=term-missing --cov-fail-under=98
   browser:
     runs-on: ubuntu-24.04
     steps:

@@ -1,4 +1,4 @@
-/*! HomeCall Card v1.14.0-beta.3 | MIT License | github.com/thomasgregg/homecall */
+/*! HomeCall Card v1.14.0 | MIT License | github.com/thomasgregg/homecall */
 (() => {
   // src/layout.js
   function homeCallLayout(width, height, hasSelector = true, selectorWidth = 100, footerWidths = null) {
@@ -1171,7 +1171,7 @@ ha-card[data-named="true"] .time:before{width:6px;height:6px}
       this._recordingTargets = [...this._selection];
       this._recordingSkippedTargets = [...this._skippedTargets || []];
       this._diagnostics = {
-        card_version: false ? "development" : "1.14.0-beta.3",
+        card_version: false ? "development" : "1.14.0",
         browser_timings_ms: {}
       };
       const tapped = performance.now();

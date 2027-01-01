@@ -89,8 +89,8 @@ async def test_custom_and_remote_resources_are_untouched(hass, url):
     assert resources.async_items()[1]["url"] == expected_url()
 
 
-async def test_yaml_resources_remain_read_only_and_log_instructions(hass, caplog):
-    original = [{"url": "/local/homecall-card.js", "type": "module"}]
+@pytest.mark.parametrize("original", [[], [{"url": "/local/homecall-card.js", "type": "module"}]])
+async def test_yaml_resources_remain_read_only_and_log_instructions(hass, caplog, original):
     resources = ResourceYAMLCollection(original.copy())
     hass.data["lovelace"] = SimpleNamespace(resource_mode="yaml", resources=resources)
     await async_register_card(hass)

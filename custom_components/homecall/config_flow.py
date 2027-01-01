@@ -187,14 +187,6 @@ class HomeCallOptionsFlow(config_entries.OptionsFlow):
         self._values = settings(self.config_entry, self.hass)
         return self.async_show_menu(step_id="init", menu_options=["connection", "devices"])
 
-    async def async_step_music_assistant_setup(self, user_input=None):
-        self._values.update(public_url="", use_system_url=False, use_all=False)
-        if user_input is not None:
-            return await self._create()
-        return self.async_show_form(
-            step_id="music_assistant_setup", data_schema=vol.Schema({}), last_step=True
-        )
-
     async def async_step_connection(self, user_input=None):
         return self.async_show_menu(
             step_id="connection", menu_options=["system_address", "custom_address"]

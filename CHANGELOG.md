@@ -1,9 +1,21 @@
 # Changelog
 
-## Unreleased
+## 1.14.0
 
-- Give each room its own HomeCall card. Set **Appearance → Name** in the visual editor and choose the speakers under **Default recipients**. No YAML or custom CSS required. Thanks to [@richtj999](https://github.com/richtj999) for [the suggestion](https://github.com/thomasgregg/homecall/issues/31).
-- Keep the room name visible below the microphone while recording. Named cards start at two rows in Sections. Existing cards without a name keep their layout and recipients.
+**Give each room its own microphone.** Put **Kitchen**, **Living room** and **Outside** side by side on your dashboard. The name stays below the microphone while you record, so you can see where your message is going.
+
+1. Edit a HomeCall card and choose the speakers under **Default recipients**.
+2. Enter a room name under **Appearance → Name**. For a dedicated room button, turn off **Show speaker selection**.
+
+Named cards start at two rows in a Sections dashboard. The microphone scales with the available space and stays steady while you type. If you have a one-row card, choose **Fit height to content** or increase it to two rows before adding a name.
+
+**Existing cards keep their layout and recipients.** No YAML or custom CSS is required.
+
+[See the dashboard examples](https://github.com/thomasgregg/homecall/blob/v1.14.0/card/docs/configuration.md#one-card-per-room) · [Check speaker compatibility](https://github.com/thomasgregg/homecall/blob/v1.14.0/docs/speaker-compatibility.md)
+
+Thanks to [@richtj999](https://github.com/richtj999) for suggesting room names in [#31](https://github.com/thomasgregg/homecall/issues/31).
+
+This release also expands automated tests for playback interruptions, volume changes and recording cleanup. CI now checks both statements and branches against a 98% coverage threshold.
 
 ## 1.14.0-beta.3
 

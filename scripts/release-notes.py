@@ -19,11 +19,10 @@ def main():
     changes = changelog.split(marker, 1)[1].split("\n## ", 1)[0].strip()
     base = f"https://github.com/{args.repository}"
     installation = (
-        "Install or update HomeCall through Marketplace on Home Assistant 2026.11 and later, "
-        "or through HACS on earlier supported versions. Restart Home Assistant and refresh the dashboard. "
-        "For manual installation, extract `homecall.zip` into `custom_components/homecall`. "
-        "HomeCall Card is included. Existing separate card installations must follow "
-        "the [migration guide](https://github.com/thomasgregg/homecall/blob/main/docs/card-migration.md)."
+        "Open **Settings → Marketplace → HomeCall** on Home Assistant 2026.11 or later "
+        "and install the update. On earlier supported versions, use HACS. "
+        "For a manual installation, extract `homecall.zip` into `custom_components/homecall`.\n\n"
+        "Restart Home Assistant and refresh your dashboard. The card is included."
     )
     link = (
         f"{base}/compare/{args.previous_tag}...{args.tag}"
@@ -34,7 +33,9 @@ def main():
         f"## Changes\n\n{changes}\n\n"
         f"## Installation\n\n{installation}\n\n"
         f"## Validation\n\n{args.validation}\n\n"
-        f"## Full changelog\n\n[View changes]({link})"
+        f"## Full changelog\n\n[View changes]({link})\n\n"
+        f"⭐ **Enjoying HomeCall?** [Star the project on GitHub]({base}) "
+        "to help other Home Assistant users discover it."
     )
 
 

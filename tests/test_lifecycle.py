@@ -45,3 +45,13 @@ async def test_admin_panel_and_option_listener(hass, entry, monkeypatch):
     changed = SimpleNamespace(options={"use_all": False})
     await listener(hass, changed)
     assert hass.data[DOMAIN]["entry"] is changed
+
+
+async def test_unload_without_manager_clears_audio_and_diagnostics(hass, entry, monkeypatch):
+    monkeypatch.setattr("custom_components.homecall.frontend.async_remove_panel", Mock())
+    store = hass.data[DOMAIN]
+    store["diagnostics"] = {"trace": {}}
+    store["clips"]["temporary"] = [10, b"clip", 0]
+    assert await async_unload_entry(hass, entry)
+    assert not store["clips"] and not store["diagnostics"]
+    assert "entry" not in store
