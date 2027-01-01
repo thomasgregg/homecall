@@ -156,9 +156,15 @@ For Voice Satellite, set up the [Voice Satellite integration](https://github.com
 
 ### Marketplace
 
-On Home Assistant 2026.11 or later, open **Settings → Marketplace** and search for **HomeCall**. Choose the integration, select **Install**, review the version and confirm. The dashboard card is included. Then [complete setup](#complete-setup).
+<!-- ha-marketplace:exclude-start -->
 
-[Open HomeCall in Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=thomasgregg&repository=homecall&category=integration)
+[![Open HomeCall in Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=thomasgregg&repository=homecall&category=integration)
+
+On Home Assistant 2026.11 or later, use the button above or search for **HomeCall** under **Settings → Marketplace**.
+
+<!-- ha-marketplace:exclude-end -->
+
+Select **Install**, review the version and confirm. The dashboard card is included. Then [complete setup](#complete-setup).
 
 ### Manual
 
