@@ -98,7 +98,11 @@ Choose one HomeCall target per physical speaker. When MA manages the music, use 
 
 ## Speaker setup
 
-You need Home Assistant **2026.9 or newer** and FFmpeg with MP3 encoding. For Alexa, use the built-in [Alexa Devices integration](https://www.home-assistant.io/integrations/alexa_devices/) with working `notify.*_speak` entities. Amazon must be able to reach your Home Assistant instance over public HTTPS; Nabu Casa remote access or your own public HTTPS address can provide that connection. Open the recording dashboard through HTTPS and allow microphone access in your browser.
+You need Home Assistant **2026.9 or later**. Home Assistant OS and Home Assistant Container [already include FFmpeg](https://www.home-assistant.io/integrations/ffmpeg/). On custom installations, check that `ffmpeg` is available with the `libmp3lame` encoder.
+
+For [dashboard recording](../card/docs/troubleshooting.md#microphone-access-fails), use a trusted HTTPS address and allow microphone access. Local speaker playback can use a separate HTTP address.
+
+For Alexa, set up the [Alexa Devices integration](https://www.home-assistant.io/integrations/alexa_devices/) with working `notify.*_speak` entities. Amazon must be able to fetch recordings over public HTTPS. Use Home Assistant Link remote access or your own public HTTPS address.
 
 For DLNA, configure the built-in [DLNA Digital Media Renderer integration](https://www.home-assistant.io/integrations/dlna_dmr/) and ensure the speaker can reach HA’s local audio address. In **HomeCall → Configure → DLNA speakers → Available speakers**, select **Test** and confirm **Yes, add speaker** only if you heard the tone. A public HTTPS address is not needed for DLNA delivery. The browser still needs HTTPS for microphone access.
 

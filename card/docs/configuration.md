@@ -11,7 +11,7 @@ Give each room its own microphone or choose speakers before you record. The card
 ## Getting started
 
 1. [Install HomeCall](../../README.md#marketplace) and configure your speakers. If you already have the integration, update it through **Settings → Marketplace**, restart Home Assistant and refresh your dashboard.
-2. Open your dashboard over **HTTPS**. The browser needs a trusted connection and microphone permission to record, even when your speakers use a local HTTP address.
+2. Open the dashboard over **HTTPS** in your browser or the Companion App. Use your Home Assistant Link URL or another trusted HTTPS address and allow microphone access. [Check your connection](troubleshooting.md#microphone-access-fails) if recording only works away from home.
 3. Edit the dashboard, choose **Add card** and search for **HomeCall**. Choose your [default recipients](#speaker-selection) and save.
 
 HomeCall registers the card automatically on dashboards with UI-managed resources. For YAML-managed resources, register `/homecall-assets/homecall-card.js` as a JavaScript module.

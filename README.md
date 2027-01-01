@@ -1,16 +1,41 @@
 ![HomeCall. Your voice. Every room. A blue microphone connects to speakers throughout the house.](https://raw.githubusercontent.com/thomasgregg/homecall/de2db8d8ef2ce356eb811b3c9351bd7ba812bfec/docs/assets/homecall-hero.webp)
 
-[![Tests](https://github.com/thomasgregg/homecall/actions/workflows/ci.yml/badge.svg)](https://github.com/thomasgregg/homecall/actions/workflows/ci.yml) [![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![Latest stable release](https://img.shields.io/github/v/release/thomasgregg/homecall?display_name=tag&sort=semver)](https://github.com/thomasgregg/homecall/releases/latest)
+[![Tests](https://github.com/thomasgregg/homecall/actions/workflows/ci.yml/badge.svg)](https://github.com/thomasgregg/homecall/actions/workflows/ci.yml)
+[![Home Assistant Marketplace](https://img.shields.io/badge/Home%20Assistant-Marketplace-41BDF5.svg)](#marketplace)
+[![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 **HomeCall** is a Home Assistant integration for sending voice announcements to your speakers. With the optional [dashboard card](#dashboard-card), you can record “Dinner’s ready” once and play it in the kitchen, upstairs or throughout the house.
 
-[Speaker compatibility](#speaker-compatibility) · [Installation](#installation) · [Documentation](#documentation)
+[Supported speakers](#supported-speakers) · [Installation](#installation) · [Documentation](#documentation)
 
 ## Why HomeCall
 
-- Record up to a minute and choose when to send it.
-- Combine speakers from different platforms in one announcement.
-- HomeCall holds recordings in memory. Audio links expire after three minutes.
+- **Your own voice.** Record up to 60 seconds. Tap the microphone again to send immediately, or discard and start over.
+- **Multiple rooms.** Send one recording to speakers from different platforms.
+- **Away from home.** Send a message from your phone using [secure remote access](https://www.home-assistant.io/docs/configuration/remote/).
+- **Optional chime.** Play a two-tone cue or your own short MP3 before a message.
+- **Announcement volume.** Set a level for each supported Sonos S2 or Music Assistant player.
+- **Delivery feedback.** See which speakers were unavailable and whether the audio was fetched.
+- **Short-lived recordings.** HomeCall keeps audio in memory. Links expire after three minutes.
+
+## Supported speakers
+
+HomeCall users have confirmed voice announcements on these devices.
+
+| Speaker or device | Home Assistant integration |
+| --- | --- |
+| **Amazon Echo Show** | Alexa Devices (requires public HTTPS) |
+| **Google Nest speakers** | [Google Cast](docs/google-cast.md) |
+| **Sonos One SL** | Music Assistant |
+| **EchoMuse Dots** | [ESPHome](docs/echomuse.md) |
+| **Wall tablets running HA WinKiosk** | [Voice Satellite](docs/voice-satellite.md) |
+
+Other Echo, Cast, Music Assistant and Voice Satellite devices may also work. Support varies by model.
+
+**Still being tested.** Direct Sonos playback and DLNA voice announcements need hardware confirmation. A JBL Charge 5 Wi-Fi played the DLNA test tone.
+
+[See tested models, music resumption and volume controls →](docs/speaker-compatibility.md)
 
 ## Dashboard card
 
@@ -28,26 +53,11 @@ Choose which speakers appear on the dashboard, test them individually and adjust
 
 **[Speaker configuration guide →](docs/configuration.md)**
 
-## Speaker compatibility
-
-You can mix the speaker types below. If a speaker appears twice, select it only once to avoid duplicate announcements.
-
-[Compare playback, chimes, volume and music resumption on tested devices](docs/speaker-compatibility.md)
-
-### Which setup should I use?
-
-| Your setup | What to use |
-| --- | --- |
-| Resume music after a message | **Music Assistant** when it manages the music. Test your player first. |
-| Echo speakers | **Alexa Devices** with a publicly reachable HTTPS address. |
-| Nest or other Cast speakers | **Google Cast** for direct playback. It interrupts music without resuming it. |
-| Sonos without Music Assistant | **Sonos** for native announcements. Direct playback still needs hardware testing. |
-| Other network speakers | **DLNA** after a successful sound test. |
-| EchoMuse Dots or wall tablets | [EchoMuse](docs/echomuse.md) for Dots or [Voice Satellite](docs/voice-satellite.md) for kiosks. |
-
 ## Before you start
 
-You’ll need Home Assistant **2026.9 or later**, FFmpeg with MP3 encoding and a compatible speaker. To record from the dashboard, use HTTPS and allow microphone access.
+You’ll need **Home Assistant 2026.9 or later** and a compatible speaker.
+
+To record in a browser or the Companion App, open the dashboard using your [Home Assistant Link](https://www.home-assistant.io/docs/configuration/remote/) address or another trusted HTTPS address, then allow microphone access. [Microphone setup and troubleshooting](card/docs/troubleshooting.md#microphone-access-fails)
 
 ## Installation
 
