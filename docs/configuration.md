@@ -55,7 +55,7 @@ The row shows the selected filename. Use **Change** to select a different file, 
 
 **Skip the chime on direct Google Cast speakers** is on by default. It applies to the **Google Cast** speaker list. Music Assistant players, including those using a Cast output, follow the HomeCall chime setting. HomeCall disables Music Assistant’s own pre-announcement cue. A Cast device can still play its connection sound when opening a receiver session.
 
-HomeCall combines the cue and the complete recording in one clip. Mixed sends can use both that clip and a voice-only variant. DLNA restoration uses the total playback duration, including the cue. See the [compatibility table](../README.md#speaker-compatibility) for verified playback. The built-in sound is [2-tone chime by mpaol2023](https://freesound.org/people/mpaol2023/sounds/370176/), licensed CC0.
+HomeCall combines the cue and the complete recording in one clip. Mixed sends can use both that clip and a voice-only variant. DLNA restoration uses the total playback duration, including the cue. See the [compatibility table](speaker-compatibility.md#tested-devices-and-features) for verified playback. The built-in sound is [2-tone chime by mpaol2023](https://freesound.org/people/mpaol2023/sounds/370176/), licensed CC0.
 
 ## Custom announcement volume
 
@@ -119,7 +119,7 @@ Set up Google Cast in Home Assistant, then open HomeCall Configure → Google Ca
 
 The device must reach the local audio address. Under Connection, an explicit LAN IP address and port can avoid `.local` name-resolution problems. A public Alexa address is not required. Direct Cast playback interrupts existing music and does not restore it. Actual Nest playback, groups and startup delays require physical-device testing.
 
-On 5 October 2026, a JBL Charge 5 Wi-Fi played HomeCall’s generated MP3 test chime over direct Cast after Google Cast was enabled in JBL One. During iPhone-started YouTube Music casting, the chime played but music stayed stopped. Reopening the YouTube Music receiver and sending Play did not restore the track. A [Reddit user](https://www.reddit.com/r/homeassistant/comments/1wycu0s/comment/pe3tau1/) reported successful Nest message playback; their model was unspecified. The new combined chime/recording, specific Nest models, Cast groups and Music Assistant over Cast still need verification. See the README [protocol compatibility table](../README.md#speaker-compatibility) and [setup recommendations](../README.md#which-setup-should-i-use).
+On 5 October 2026, a JBL Charge 5 Wi-Fi played HomeCall’s generated MP3 test chime over direct Cast after Google Cast was enabled in JBL One. During iPhone-started YouTube Music casting, the chime played but music stayed stopped. Reopening the YouTube Music receiver and sending Play did not restore the track. A [Reddit user](https://www.reddit.com/r/homeassistant/comments/1wycu0s/comment/pe3tau1/) reported successful Nest message playback; their model was unspecified. The new combined chime/recording, specific Nest models, Cast groups and Music Assistant over Cast still need verification. See the [protocol compatibility table](speaker-compatibility.md#tested-devices-and-features) and [setup recommendations](speaker-compatibility.md#which-setup-should-i-use).
 
 For detailed setup, network troubleshooting, hardware findings and recovery options, see the [Google Cast / Nest guide](google-cast.md).
 

@@ -1,5 +1,7 @@
 # Architecture and API
 
+[How an announcement reaches your speakers](#how-it-works) · [API endpoints](#endpoints)
+
 ## Modules
 
 | Module                          | Responsibility                                                           |
@@ -125,3 +127,55 @@ Discovery lists enabled `assist_satellite` entities from the `voice_satellite` p
 Delivery calls `media_player.play_media` on `player` with `media_content_type: "audio/mpeg"`, `announce: true` and the root-relative path `/api/homecall/audio/<token>.mp3`. The Voice Satellite card signs that path over its authenticated connection and fetches it from its own page origin. HomeCall's local and public addresses are not used, so a kiosk that opens Home Assistant over HTTPS can play the clip while the internal URL is HTTP. `assist_satellite.announce` is not used. Home Assistant makes that action's media ID absolute with its internal URL, which an HTTPS page blocks as mixed content.
 
 Non-administrators need read and control permission on both the satellite and its media player. Speaker tests need no configured local address.
+
+## How it works
+
+```mermaid
+flowchart TD
+    Card[HomeCall Card] -->|Authenticated mono 16-bit PCM WAV + selected targets| API[HomeCall send API]
+    API --> Validate[Validate WAV, size and allowed online targets]
+    Validate --> Encode[FFmpeg: voice MP3 + optional chime-and-voice MP3]
+    Encode --> Store[In-memory variants: separate random tokens, 3-minute expiry]
+    Store --> Route{Revalidated targets: concurrent service calls}
+    Route -->|Alexa| Notify[Alexa Devices: notify.send_message]
+    Notify -->|SSML with public HTTPS audio URL| Amazon[Amazon Alexa service]
+    Route -->|Tested DLNA| Play[DLNA DMR: media_player.play_media]
+    Play -->|Local audio URL; type music| Speaker[DLNA renderer]
+    Route -->|Sonos| SonosService["Sonos: announce: true by default<br/>AudioClip for a custom volume"]
+    SonosService -->|Local audio URL| SonosPlayer[Sonos native announcement]
+    Route -->|Music Assistant| MAService["music_assistant.play_announcement<br/>announce_volume when enabled"]
+    MAService -->|Local audio URL| MAPlayer[Music Assistant managed player]
+    Amazon -->|Fetch MP3| Audio[Token-only audio endpoint: no HA login]
+    Speaker -->|Fetch MP3| Audio
+    SonosPlayer -->|Fetch MP3| Audio
+    MAPlayer -->|Fetch MP3 directly or through provider| Audio
+    Route -->|Google Cast| CastService[Cast: media_player.play_media]
+    CastService -->|Local audio URL; type audio/mpeg| CastPlayer[Google Cast device: direct playback]
+    CastPlayer -->|Fetch MP3| Audio
+    Route -->|EchoMuse| EchoService["ESPHome: media_player.play_media<br/>announce: true; type audio/mpeg"]
+    EchoService -->|Audio URL over ESPHome API| EchoController[EchoMuse controller]
+    EchoController -->|Fetch MP3 directly when no proxy is used| Audio
+    EchoController -->|Fetch transcoded audio when needed| Proxy[HA ESPHome audio proxy]
+    Proxy -->|Fetch source MP3| Audio
+    EchoController -->|Decoded audio stream| EchoDot[EchoMuse Dot]
+    Route -->|Voice Satellite| SatService["Voice Satellite: media_player.play_media<br/>announce: true; type audio/mpeg"]
+    SatService -->|Page-relative audio path| Kiosk[Voice Satellite card in the kiosk browser]
+    Kiosk -->|Fetch MP3| Audio
+    Store -.->|Clip bytes| Audio
+    Audio -->|Count non-HEAD fetches across variants| Receipt[Status API: aggregate fetch count and diagnostics]
+    Card -->|Authenticated receipt or diagnostic polling| Receipt
+    API -->|Per-target service acceptance, receipt and diagnostics| Card
+    Play -.->|If resume enabled: snapshot before service call| Resume[Optional DLNA resume manager]
+    Speaker -.->|Playback state events via HA| Resume
+    Resume -.->|Attempt previous-item restoration after detected completion| Speaker
+```
+
+The voice-only MP3 is always encoded. When the optional HomeCall chime is enabled for any selected target, a second MP3 contains the chime followed by the voice; Google Cast skips this chime by default. Each variant has its own expiring token, and HomeCall selects the variant per target. Music Assistant's own pre-announcement is disabled. Both variants contribute to the same announcement's aggregate fetch count.
+
+Alexa uses the public HTTPS delivery address; DLNA, Sonos, Music Assistant, Google Cast and EchoMuse use the local address. Voice Satellite kiosks fetch the clip from the address their browser already uses for Home Assistant. The audio endpoint requires possession of the random token URL rather than a Home Assistant login. Tokens expire three minutes after clip creation. The bundled card uses authenticated upload and status APIs.
+
+Sonos, Music Assistant and EchoMuse receive native announcement commands; playback continuation is delegated to their integration, provider or firmware and is not guaranteed by HomeCall. Direct Google Cast playback replaces the current media without HomeCall restoration. For EchoMuse, Home Assistant sends the URL through ESPHome to the controller, which decodes audio and streams it to the Dot. When Home Assistant uses its ESPHome transcoding proxy, the controller fetches the proxy URL and the proxy fetches HomeCall's source MP3. The controller must be able to reach the URL it receives; see [EchoMuse delivery](echomuse.md#delivery) and [ESPHome audio proxy support](https://esphome.io/components/media_player/speaker/).
+
+HomeCall's resume manager is used only for DLNA speakers with resume enabled. Before delivery, it captures reusable current media, position and playing/paused state. It attempts restoration only after matching playback events indicate that the announcement started and finished. User interruption, changed media, unavailable players or missing completion events cancel the attempt. It restores the previous item, seeks if supported, and restores a paused state where supported; it does not reconstruct a full queue or streaming-service session.
+
+Service calls are dispatched concurrently, without synchronized playback or a completion acknowledgement. Acceptance means the Home Assistant service call completed successfully. A fetch count means the audio endpoint served a non-HEAD request, possibly from a proxy; it does not prove audible playback, identify every successful speaker, or confirm restoration. Route-specific hardware verification and limitations are listed in the [speaker compatibility table](speaker-compatibility.md#tested-devices-and-features).

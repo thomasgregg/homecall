@@ -4,9 +4,27 @@ Open an issue before a substantial behavior or architecture change. Include the 
 
 ## Setup and checks
 
-Follow the development commands in [README](README.md). Python 3.14 and FFmpeg/ffprobe are required; tests import pinned Home Assistant modules.
+Run these commands from the repository root with Python 3.14 and Node.js 22 or newer. Install FFmpeg and ffprobe with your system package manager.
 
-Run `ruff check .`, `ruff format --check .`, and `pytest --cov=custom_components.homecall --cov-report=term-missing`.
+```sh
+python3.14 -m venv .venv
+. .venv/bin/activate
+pip install -r requirements-dev.txt
+ruff check .
+ruff format --check .
+pytest --cov=custom_components.homecall --cov-report=term-missing
+npm ci
+npm ci --prefix card
+npm run build:card
+npm run format:card:check
+npm run test:recorder
+npm run test:card
+npx playwright install chromium webkit
+npm run test:browser
+npm run test:card:browser
+```
+
+Tests import real Home Assistant modules and exercise WAV parsing, real FFmpeg conversion, HTTP handler behavior, settings permissions, device filtering, expiring tokens, and configuration flows. Service calls are mocked so tests do not contact Amazon or announce to real speakers. Audible playback and music handling require route-specific hardware checks. See [tested devices and features](docs/speaker-compatibility.md#tested-devices-and-features) for results.
 
 ## Reviewing behavior
 
