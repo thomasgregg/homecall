@@ -5,7 +5,9 @@
 [![Home Assistant Marketplace](https://img.shields.io/badge/Home%20Assistant-Marketplace-41BDF5.svg)](#marketplace)
 [![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-**HomeCall** is a Home Assistant integration for sending voice announcements to your speakers. With the optional [dashboard card](#dashboard-card), you can record “Dinner’s ready” once and play it in the kitchen, upstairs or throughout the house.
+**HomeCall** turns your existing speakers into a home intercom. Send a voice announcement to one room, several rooms or your entire home, even when you’re away.
+
+With the optional [Home Assistant dashboard card](#dashboard-card), tap the microphone to record and tap again to send.
 
 [Supported speakers](#supported-speakers) · [Installation](#installation) · [Documentation](#documentation)
 
@@ -23,13 +25,15 @@
 
 ## Key features
 
-- **Your own voice.** Record up to 60 seconds. Tap the microphone again to send immediately, or discard and start over.
+- **Your own voice.** Record up to 60 seconds and send or discard the message.
+- **No dedicated hardware.** Use your phone, tablet or computer to record and your existing speakers for playback.
 - **Multiple rooms.** Send one recording to speakers from different platforms.
 - **Away from home.** Send a message from your phone using [secure remote access](https://www.home-assistant.io/docs/configuration/remote/).
 - **Optional chime.** Play a two-tone cue or your own short MP3 before a message.
 - **Announcement volume.** Set a level for each supported Sonos S2 or Music Assistant player.
+- **Music resumption.** Supported players can automatically resume music after an announcement.
 - **Delivery feedback.** See which speakers were unavailable and whether the audio was fetched.
-- **Short-lived recordings.** HomeCall keeps audio in memory. Links expire after three minutes.
+- **Short-lived recordings.** Audio links expire after three minutes.
 
 ## Supported speakers
 
@@ -49,7 +53,7 @@
 
 Choose speakers before each message or give each room its own microphone. Set names and recipients in the visual editor, available in English and German. No YAML or custom CSS required.
 
-[![The Living room card is recording with 47 seconds left. Kitchen and Outside are ready.](card/docs/assets/ui-rooms.png)](card/docs/configuration.md#one-card-per-room)
+[![Tap the Living room microphone to record. A waveform and countdown appear. Tap again to send and see the check mark.](card/docs/assets/ui-send.webp)](card/docs/configuration.md#one-card-per-room)
 
 **[Dashboard card guide →](card/docs/configuration.md)**
 
@@ -94,7 +98,11 @@ Extract `homecall.zip` from the [latest release](https://github.com/thomasgregg/
 
 ## How it works
 
-HomeCall converts your recording to MP3 and sends each selected speaker a temporary link. Speakers fetch the audio independently, so playback may start at slightly different times.
+**Before you send**, the recording stays in memory on your device. Tap **Discard** to clear it without uploading anything.
+
+**When you send**, HomeCall converts the recording to MP3 and gives each selected speaker a temporary link. Speakers fetch the audio independently, so playback may start at slightly different times.
+
+HomeCall removes temporary files after conversion and keeps the MP3 in memory for up to three minutes. If you send to an Alexa device, Amazon also receives the recording.
 
 [Audio delivery and API](docs/api.md#how-it-works) · [Privacy and security](SECURITY.md)
 
@@ -105,5 +113,9 @@ HomeCall converts your recording to MP3 and sends each selected speaker a tempor
 ## Development
 
 [Contributing and running tests](CONTRIBUTING.md#setup-and-checks)
+
+---
+
+⭐ **Enjoying HomeCall?** [Star the project on GitHub](https://github.com/thomasgregg/homecall) to help other Home Assistant users discover it.
 
 HomeCall is an independent community project by [Thomas Gregg](https://github.com/thomasgregg), licensed under the [MIT License](LICENSE).
