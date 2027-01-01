@@ -30,15 +30,33 @@ jobs:
           python -c 'import json, os; assert os.environ["GITHUB_REF_NAME"] == "v" + json.load(open("custom_components/homecall/manifest.json"))["version"]'
           git archive --format=zip HEAD:custom_components/homecall > homecall.zip
           python scripts/check-package.py homecall.zip
-      - name: Publish release with standard notes
+      - name: Verify existing release or publish with standard notes
+        shell: bash
         run: |
-          previous_tag=$(gh release list --exclude-pre-releases --exclude-drafts --limit 1 --json tagName --jq '.[0].tagName // ""')
+          expected=stable
           validation="Ruff lint and formatting checks, integration tests, recorder tests, Chromium/WebKit browser checks, and package version checks passed in the release workflow."
           release_flags=(--latest)
           if [[ "$GITHUB_REF_NAME" == *-beta.* ]]; then
+            expected=beta
             release_flags=(--prerelease --latest=false)
             validation+=" See the [configuration guide](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/docs/configuration.md#custom-announcement-volume) for verified hardware and volume limits."
           fi
+
+          existing=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" |
+            jq -r --arg tag "$GITHUB_REF_NAME" '.[] | select(.tag_name == $tag) |
+              if .draft then "draft" elif .prerelease then "beta" else "stable" end')
+          if [[ -n "$existing" ]]; then
+            if [[ "$existing" != "$expected" ]]; then
+              echo "::error::Existing $GITHUB_REF_NAME release is $existing, expected $expected"
+              exit 1
+            fi
+            gh release download "$GITHUB_REF_NAME" --pattern homecall.zip --output "$RUNNER_TEMP/published.zip"
+            python scripts/check-package.py homecall.zip --published "$RUNNER_TEMP/published.zip"
+            echo "Verified existing $GITHUB_REF_NAME release. Skipping publication."
+            exit 0
+          fi
+
+          previous_tag=$(gh release list --exclude-pre-releases --exclude-drafts --limit 1 --json tagName --jq '.[0].tagName // ""')
           python3 scripts/release-notes.py --tag "$GITHUB_REF_NAME" --repository "$GITHUB_REPOSITORY" --previous-tag "$previous_tag" --validation "$validation" > release-notes.md
           gh release create "$GITHUB_REF_NAME" homecall.zip --verify-tag --title "$(cat RELEASE_TITLE.txt)" --notes-file release-notes.md "${release_flags[@]}"
         env:
